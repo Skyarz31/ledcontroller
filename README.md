@@ -1,145 +1,225 @@
 # LED Controller (Robobloq / DX Light)
 
-Remplace DX Light : pilote directement le contrôleur de bande LED en USB, avec
-une application qui regroupe les modes d'éclairage, le matériel et le démarrage
-automatique. Le look vient de Terminus (thème « Vice », clair ou sombre).
+A Windows app that drives a Robobloq / "PC SYNC Backlight" LED strip directly over USB, as a replacement for
+DX Light. It bundles the lighting modes (screen Ambilight, music, colours, effects), the hardware setup, start with
+Windows, a tray icon, global hotkeys and GitHub updates in one small program.
 
-## Lancer
+> The interface is in French. Page names are given below as *French name (English meaning)*.
 
-**`dist\LedController.exe`** : double-clic, rien à installer. Windows SmartScreen
-peut afficher « Windows a protégé votre PC » (le fichier n'est pas signé) :
-*Informations complémentaires*, puis *Exécuter quand même*.
+**Contents:** [Requirements](#requirements) · [Install (step by step)](#install-step-by-step) ·
+[First start](#first-start-step-by-step) · [Modes](#modes) · [Pages](#pages) · [Updates](#updates) ·
+[Troubleshooting](#troubleshooting) · [Run from source](#run-from-source) · [Publishing a release](#publishing-a-release) ·
+[Technical notes](#technical-notes)
 
-**Ferme DX Light avant** : il occupe le contrôleur. La page *Vérifications* le détecte
-et propose de le fermer.
+## Requirements
 
-L'application reste active près de l'horloge quand on ferme la fenêtre (option).
-Une seconde ouverture ne lance rien de plus : elle réveille la première.
+- Windows 10 or 11 (64-bit).
+- A Robobloq / DX Light USB LED controller (USB id `1A86:FE07`, "PC SYNC Backlight" or similar).
+- DX Light must be **closed** while this app runs: it takes over the controller.
 
-## Les modes
+## Install (step by step)
 
-| Mode | Ce qu'il fait |
+You do not need Python or an installer. The app is a single `.exe`.
+
+1. **Download.** Open the [latest release](https://github.com/Skyarz31/ledcontroller/releases/latest) and download
+   `LedController.exe`.
+2. **(Optional) Check the file.** Download `SHA256SUMS.txt` from the same page, then in PowerShell:
+
+   ```powershell
+   Get-FileHash .\LedController.exe -Algorithm SHA256
+   ```
+
+   The hash must match the line in `SHA256SUMS.txt`.
+3. **Put it in a folder you own**, for example `C:\Users\<you>\Apps\LedController\`.
+   Do not use `Program Files`: the app replaces its own `.exe` when you update, and it never asks for administrator
+   rights.
+4. **Close DX Light** (including its icon in the system tray), and make sure the controller is plugged in.
+5. **Start `LedController.exe`** with a double click. Windows SmartScreen may say "Windows protected your PC" because
+   the file is not code-signed: click **More info**, then **Run anyway**.
+6. The window opens and a tray icon appears near the clock. Continue with [First start](#first-start-step-by-step).
+
+To uninstall: quit from the tray icon (right click, *Quitter*), turn off *Lancer avec Windows* in the *Système* page, and
+delete the `.exe` and the folder `%LocalAppData%\LedController` (settings and log).
+
+## First start (step by step)
+
+1. **Let the app detect your strip.** On the first connection it asks the controller for its LED count and sets the
+   strip up by itself: sides that have LEDs, starting corner, direction and colour order (imported from DX Light's
+   settings if DX Light is installed; nothing is written to DX Light). A message at the bottom of the window says what
+   was set. The **Détecter et appliquer** (detect and apply) button in *Matériel* does it again at any time.
+2. **Check the strip.** Open *Matériel* (hardware) → *Tester* (test). Tests stay on **until you click again** (or pick a
+   mode), so you have time to look behind the screen:
+   - *Couleur fixe* (fixed colour): Red / Green / Blue / White. If red lights up green, change *Ordre des couleurs*
+     (colour order) to `GRB`.
+   - *Repérer une LED* (locate an LED): lights LED number N only (LED 1 stays red). Useful to count LEDs and to check the
+     direction of the strip.
+   - *Parcours* (chase): a white dot travels along the strip from LED 1.
+3. **Fix the layout if needed.** In *Matériel*, set the number of LEDs per side, the starting corner (where LED 1 is) and
+   the direction (clockwise or not) until the test matches what you see.
+4. **Pick a mode** in the *Modes* page. **Ambilight** follows your screen.
+5. **Start with Windows (optional).** *Système* (system) → *Lancer avec Windows*. The app then starts minimised in the
+   tray.
+
+The app stays active near the clock when you close the window (option). Starting it a second time only wakes the first
+instance.
+
+## Modes
+
+| Mode | What it does |
 |---|---|
-| Ambilight | Prolonge les bords de l'écran. Styles Cinéma / Équilibré / Jeu, saturation, précision au bord, couleurs franches, bandes noires ignorées, réaction aux changements de scène |
-| Musique | Réagit au son joué par le PC (spectre ou pulsation) |
-| Couleur | Une couleur unie, dont un blanc chaud de veilleuse |
-| Arc-en-ciel | Teintes qui défilent |
-| Respiration | Une couleur qui monte et descend, ou qui change à chaque respiration |
-| Dégradé | Deux couleurs, fixes ou en mouvement |
-| Comète | Un point lumineux avec sa traîne, en boucle ou en va-et-vient |
-| Feu | Des flammes, plus vives vers le bas de l'écran |
+| Ambilight | Extends the screen edges onto the strip. Styles Cinema / Balanced / Game, saturation, edge precision, strong colours, black bars ignored, reaction to scene changes |
+| Musique (music) | Reacts to the sound played by the PC (spectrum or pulse) |
+| Couleur (colour) | One solid colour, including a warm night-light white |
+| Arc-en-ciel (rainbow) | Scrolling hues |
+| Respiration (breathing) | A colour that rises and falls, or changes at each breath |
+| Dégradé (gradient) | Two colours, fixed or moving |
+| Comète (comet) | A bright dot with a tail, looping or bouncing |
+| Feu (fire) | Flames, stronger towards the bottom of the screen |
 
-Chaque réglage s'enregistre tout seul (« Enregistré »).
+Every setting is saved automatically.
 
-## Les pages
+## Pages
 
-- **Modes** : aperçu en direct de la bande, interrupteur, luminosité générale, choix du mode et ses réglages.
-- **Matériel** : nombre de LED par côté, coin de départ et sens de la bande, ordre des couleurs,
-  écran capturé, images par seconde, tests (couleurs, sens de la bande). *Mode expert* : liaison USB, pauses, profondeur des bandes.
-- **Système** : lancer avec Windows, allumer au lancement, réduire dans la zone de notification,
-  éteindre en quittant, **éteindre quand le PC est verrouillé**, raccourcis globaux, thème.
-- **Vérifications** : contrôleur, DX Light, démarrage automatique, écran, raccourcis, avec « Corriger ».
+- **Modes**: live preview of the strip, power switch, global brightness, mode choice and its settings.
+- **Matériel** (hardware): controller detection, LEDs per side, starting corner and direction, colour order, captured
+  screen, frames per second, tests. *Mode expert*: USB link, send format, packet pause, capture depth.
+- **Système** (system): start with Windows, light up at launch, close to tray, turn off on exit, **turn off when the PC is
+  locked**, global hotkeys, updates, theme.
+- **Vérifications** (checks): controller, DX Light, autostart, LED count, screen, hotkeys, each with a *Corriger* (fix)
+  button.
 
-Raccourcis globaux : `Ctrl+Alt+L` allume / éteint · `Ctrl+Alt+M` mode suivant · `Ctrl+Alt+↑/↓` luminosité.
+Global hotkeys: `Ctrl+Alt+L` on/off · `Ctrl+Alt+M` next mode · `Ctrl+Alt+↑/↓` brightness.
 
-## Première mise en route
+## Updates
 
-1. Ferme DX Light puis ouvre l'application : elle **demande son nombre de LED au contrôleur** et règle la bande
-   toute seule (côtés équipés, point de départ, sens et ordre des couleurs repris du réglage de DX Light s'il est
-   installé). Un message en bas de la fenêtre dit ce qui a été réglé. Le bouton **Détecter et appliquer** (page
-   Matériel) recommence à tout moment, et *Vérifications* signale si le nombre de LED ne correspond plus.
-2. Page **Matériel > Tester** : les couleurs et le repérage restent allumés **jusqu'à ce que tu recliques** (ou que tu
-   choisisses un mode), le temps de regarder derrière l'écran.
-   - *Couleur fixe* : Rouge / Vert / Bleu / Blanc. Si le rouge s'allume en vert, change l'ordre des couleurs (GRB).
-   - *Repérer une LED* : allume la LED n° N (la LED 1 reste rouge). Utile pour compter ou vérifier le sens.
-   - *Parcours* : un point blanc fait le tour de la bande depuis la LED 1.
-3. Page **Modes**, puis **Système > Lancer avec Windows**.
+The version badge (bottom left, or *Système* → *Voir les versions*) opens the **Versions** window: one card per release
+published on GitHub, with its date, size and notes. One button per card: *Mettre à jour* (update) for a newer version,
+*Installer* (install) for an older one (**rollback**), *Réinstaller* for the current one. Your settings live in
+`%LocalAppData%` and are kept. After an update, a **Nouveautés** (what's new) window appears once; the notes are inside the
+`.exe`, so no network is needed. A first install stays silent.
 
-## Depuis les sources
+- **Nothing is installed without your click.** No automatic update, never administrator rights (if the app folder is not
+  writable the app says so and asks you to move it), nothing is written to the registry.
+- **No telemetry.** The only traffic is the release list (`api.github.com`, anonymous, at most **once every 12 hours**,
+  can be turned off in *Système*) and the download. The `User-Agent` is `LedController/<version>`; nothing identifies the
+  PC or the person.
+- **Checks before replacing anything:** stable releases of this project's repository only; every URL must be `https` on a
+  GitHub host (also after redirects); the size and SHA-256 must match the published ones (GitHub's `digest` field, else
+  `SHA256SUMS.txt`; a release with no checksum is refused); the file must be a Windows program that reports the expected
+  version. Otherwise the temporary file is deleted and nothing is touched.
+- **Swap:** the running `.exe` is renamed `LedController.exe.old` (Windows allows it), the new one takes its name, then the
+  app restarts and waits for the old process to end (`--wait-pid`). The `.old` file is deleted at the next start.
+- **Headless:** `LedController.exe --install-version 1.1.0 [--no-restart] [--out result.txt]`. If the app is already
+  running, quit it first: a new launch hands over to the existing instance (single instance).
+
+The repository must be **public** (the API is queried without authentication); otherwise GitHub answers 404, which the
+app explains. The repository is set by `REPO` in `ambilight/updater.py`.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| "Contrôleur absent" / nothing lights up | Close DX Light (check the tray). Unplug and replug the USB cable. Open *Vérifications*. |
+| "Le contrôleur USB ne répond plus…" | Windows can no longer talk to the controller. Quit the app, **unplug and replug the USB cable**, start the app again. |
+| LEDs frozen on one colour | Same as above: the controller stopped accepting data. If it happens again, set *Matériel* → *Mode expert* → *Format d'envoi* to *Par sections*. |
+| Wrong colours (red shows as green…) | *Matériel* → *Ordre des couleurs*: try `GRB`. |
+| Wrong number of LEDs, or the strip starts in the wrong place | *Matériel* → **Détecter et appliquer**, then fix the starting corner and direction with the *Repérer une LED* test. |
+| Colours look dull | *Modes* → Ambilight → raise *Saturation* or *Couleurs franches*. |
+| LEDs flicker or move when almost nothing changes on screen | Ambilight expert settings: raise *Stabilité* and *Noir en dessous de*. |
+| Films have dark or dim LEDs at the top and bottom | Make sure *Ignorer les bandes noires* is on (it is by default). |
+| Update says "GitHub répond 404" | The repository is private or does not exist. It must be public. |
+| Update says it cannot write to its folder | Move `LedController.exe` to a folder you own (not `Program Files`). |
+
+The log is in `%LocalAppData%\LedController\log.txt`.
+
+## Run from source
+
+Requirements: Python 3.13 (the version it is developed and tested with) on Windows.
+
+1. Get the code:
+
+   ```powershell
+   git clone https://github.com/Skyarz31/ledcontroller.git
+   cd ledcontroller
+   ```
+2. Create a virtual environment and install the dependencies:
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements-dev.txt
+   ```
+3. Start the app:
+
+   ```powershell
+   python -m ambilight --gui
+   ```
+4. Run the tests:
+
+   ```powershell
+   python -m unittest discover -s tests -t .
+   ```
+5. Build the single `.exe` (written to `dist\LedController.exe`, or `dist\LedController.new.exe` if the old one is running):
+
+   ```powershell
+   python tools/build.py
+   ```
+
+Command line (no window):
 
 ```powershell
-pip install -r requirements-dev.txt
-python -m ambilight --gui            # l'application
-python tools/build.py                # reconstruit dist\LedController.exe
-python -m unittest discover -s tests -t .
+python -m ambilight --list           # screens and USB devices found
+python -m ambilight --test           # red, green, blue, white
+python -m ambilight --mode rainbow   # one mode; Ctrl+C turns the LEDs off
 ```
 
-Ligne de commande (sans interface) :
+`LEDCONTROLLER_NO_DEVICE=1` runs everything without touching any hardware (preview only). `LEDCONTROLLER_HOME=<folder>`
+moves the settings folder (useful for tests).
 
-```powershell
-python -m ambilight --list           # écrans et périphériques USB détectés
-python -m ambilight --test           # rouge, vert, bleu, blanc
-python -m ambilight --mode rainbow   # un mode, Ctrl+C éteint
-```
+## Publishing a release
 
-`LEDCONTROLLER_NO_DEVICE=1` lance tout sans toucher au matériel (aperçu seul).
+1. Raise `VERSION` in `ambilight/paths.py` and write `release-notes/<version>/en.md` and `fr.md` (headings `###`,
+   bullets `- `, `**bold**`).
+2. Run the tests: `python -m unittest discover -s tests -t .` — everything must pass.
+3. `python tools/build.py`, then `python tools/release.py`: it prepares `dist/release/` (`LedController.exe`,
+   `SHA256SUMS.txt`, `release-notes.json`) and **prints** the `gh` commands without sending anything. Always create the
+   release as a draft, upload the files, then publish:
 
-## Mises à jour
+   ```powershell
+   gh release create v1.1.0 --repo Skyarz31/ledcontroller --draft --target main --title "LED Controller 1.1.0" --notes-file release-notes/1.1.0/en.md
+   gh release upload v1.1.0 --repo Skyarz31/ledcontroller dist/release/LedController.exe dist/release/SHA256SUMS.txt dist/release/release-notes.json --clobber
+   gh release edit v1.1.0 --repo Skyarz31/ledcontroller --draft=false --latest
+   ```
+4. Test with the **published** executable (not the one in `dist/`): start an older version, see the badge, update from
+   the Versions window, see *Nouveautés* once, then roll back.
 
-Le badge de version (en bas à gauche, ou Système → Voir les versions) ouvre la fenêtre **Versions** : une carte par
-version publiée sur GitHub, avec sa date, sa taille et ses notes. Un bouton par carte : *Mettre à jour* pour une plus
-récente, *Installer* pour une plus ancienne (**retour arrière**), *Réinstaller* pour la version en cours. Les réglages
-(dans `%LocalAppData%`) sont conservés. Après une mise à jour, une fenêtre **Nouveautés** s'affiche une fois (les notes
-sont dans l'exécutable : pas besoin de réseau). Une première installation reste silencieuse.
+## Where the settings are
 
-- **Rien ne s'installe sans ton clic.** Pas de mise à jour automatique, jamais de droits d'administrateur (si le dossier du
-  programme n'est pas modifiable, l'application le dit et te demande de le déplacer), rien n'est écrit dans le registre.
-- **Aucune télémétrie.** Seul trafic : la liste des versions (`api.github.com`, anonyme, au plus **une fois toutes les 12 h**,
-  désactivable dans Système) et le téléchargement. L'en-tête `User-Agent` est `LedController/<version>` et rien d'autre
-  n'identifie le PC ou la personne.
-- **Vérifications avant de remplacer quoi que ce soit** : versions stables du dépôt du projet seulement, toute URL en
-  https sur un hôte GitHub (y compris après redirection), taille et SHA-256 identiques à ceux publiés (le champ `digest`
-  de GitHub, sinon `SHA256SUMS.txt` ; sans somme de contrôle, la version est refusée), un programme Windows qui annonce
-  bien la version attendue. Sinon le fichier temporaire est supprimé et rien n'est touché.
-- **Échange** : l'exécutable en cours devient `LedController.exe.old` (Windows l'autorise), le nouveau prend son nom, puis
-  il redémarre en attendant la fin de l'ancien processus (`--wait-pid`). L'ancien fichier est supprimé au démarrage suivant.
-- **Sans fenêtre** : `LedController.exe --install-version 1.1.0 [--no-restart] [--out resultat.txt]`. Si l'application
-  tourne déjà, ferme-la d'abord : un nouveau lancement passe la main à l'instance existante (instance unique).
+`%LocalAppData%\LedController`: `app.json` (mode, mode settings, options), `config.json` (hardware and capture) and
+`log.txt`. No telemetry. The only network access is the search for new versions on GitHub (see [Updates](#updates)).
 
-Le dépôt doit être **public** (l'API est interrogée sans authentification) ; sinon GitHub répond 404, ce que l'application explique.
-Le dépôt est défini par `REPO` dans `ambilight/updater.py` (`Skyarz31/ledcontroller`).
+## Technical notes
 
-### Publier une version
-
-1. Monter `VERSION` dans `ambilight/paths.py`, écrire `release-notes/<version>/en.md` et `fr.md` (titres `###`, puces `- `, `**gras**`).
-2. `python -m unittest discover -s tests -t .` : tout doit passer.
-3. `python tools/build.py` puis `python tools/release.py` : prépare `dist/release/` (`LedController.exe`, `SHA256SUMS.txt`,
-   `release-notes.json`) et **affiche** les commandes `gh` sans rien envoyer. Toujours créer la release en brouillon, envoyer
-   les fichiers, puis publier :
-
-```powershell
-gh release create v1.1.0 --repo Skyarz31/ledcontroller --draft --target main --title "LED Controller 1.1.0" --notes-file release-notes/1.1.0/en.md
-gh release upload v1.1.0 --repo Skyarz31/ledcontroller dist/release/LedController.exe dist/release/SHA256SUMS.txt dist/release/release-notes.json --clobber
-gh release edit v1.1.0 --repo Skyarz31/ledcontroller --draft=false --latest
-```
-
-4. Vérifier sur l'exécutable **publié** (pas celui de `dist/`) : lancer une version plus ancienne, constater le badge, mettre à
-   jour depuis la fenêtre Versions, voir la fenêtre Nouveautés une seule fois, puis revenir en arrière.
-
-## Où sont les réglages
-
-`%LocalAppData%\LedController` : `app.json` (mode, réglages des modes, options), `config.json`
-(matériel et capture) et `log.txt`. Aucune télémétrie. Le seul accès réseau est la recherche de nouvelles
-versions sur GitHub (voir « Mises à jour »).
-
-## Notes techniques
-
-- Protocole : `"RB" | longueur | id (1-254) | commande | données | checksum` ; `setSectionLED` = commande 134,
-  sections `[début, R, G, B, fin]`. Trame de référence testée : `524210018601ff0000010200ff00022f`.
-  En HID : rapports de 64 octets précédés d'un 0 ; l'interface clavier du contrôleur est ignorée.
-- **Trame groupée** (comme DX Light dès le micrologiciel 1.0.3) : toute l'image dans une seule trame `"SC" | longueur
-  (2 octets) | id | 128 | sections | checksum`, découpée en rapports HID consécutifs, sans pause : les LED changent
-  ensemble, un paquet perdu est corrigé à l'image suivante, et il n'y a plus de « balayage » d'un bout à l'autre de la
-  bande. Les LED voisines de même couleur partagent une section. Format réglable (Matériel > Réglages avancés) :
-  *Auto*, *Groupée* ou *Par sections*.
-- **Lecture du contrôleur** (commande 130, lecture seule, ce que fait DX Light à chaque connexion) : nombre de LED,
-  version du micrologiciel, taille d'écran. Le nombre de LED sert à éteindre les LED en trop plutôt que de les laisser
-  figées. Les réglages de DX Light (`%AppData%\quiklight-desktop\config.json`) ne sont lus que pour reprendre
-  côtés équipés / sens / ordre des couleurs ; rien n'y est écrit.
-- Envoi dans un thread à part : la capture de l'image suivante continue pendant l'envoi, et seule l'image la plus
-  récente est envoyée si la liaison prend du retard.
-- Couleurs : par défaut ni gamma ni balance des blancs (ils assombrissaient et ternissaient), saturation 2,0. Un anti-scintillement
-  (réglages avancés du mode Ambilight : *Stabilité*, *Noir en dessous de*) évite que les LED tremblent quand presque
-  rien ne bouge à l'écran. Le lissage dure le même temps quelle que soit la cadence.
-- La liaison est surveillée : débranchement, mise en veille ou DX Light rouvert → reconnexion automatique.
-- Le contrôleur d'éclairage tourne dans un thread à part ; une erreur d'un mode (écran sécurisé, UAC…) ne coupe pas les autres.
+- **Protocol:** `"RB" | length | id (1-254) | command | data | checksum`; `setSectionLED` is command 134, with sections
+  `[start, R, G, B, end]`. Reference frame, tested: `524210018601ff0000010200ff00022f`. Over HID: 64-byte reports
+  prefixed with a 0; the controller's keyboard interface is ignored.
+- **Grouped frame** (as DX Light does from firmware 1.0.3): the whole image in one frame
+  `"SC" | length (2 bytes) | id | 128 | sections | checksum`, cut into consecutive HID reports with no pause. All LEDs
+  change together, a lost packet is fixed by the next image, and there is no wipe from one end of the strip to the
+  other. Neighbouring LEDs with the same colour share a section. Selectable (*Matériel* → expert → *Format d'envoi*):
+  *Auto*, *Groupée* (grouped) or *Par sections*.
+- **Reading the controller** (command 130, read-only, what DX Light does at every connection): LED count, firmware
+  version, screen size. The LED count is used to switch off extra LEDs instead of leaving them frozen. DX Light's
+  settings (`%AppData%\quiklight-desktop\config.json`) are only read to import the sides, direction and colour order;
+  nothing is written there.
+- **Sending** runs in its own thread: the next image is captured while the previous one is sent, and only the most
+  recent image is sent if the link falls behind. A write or an open that never returns (stuck USB) is detected and
+  reported instead of leaving the LEDs frozen silently.
+- **Ambilight colours:** zones are averaged in real (linear) light, with a weight that favours the strip of pixels at the
+  screen edge and strong colours over dull ones; black bars of films are detected and ignored; changes are smoothed less
+  the bigger they are, so a scene cut is followed at once while noise stays calm. Saturation (default 1.6) leaves
+  near-neutral tones alone, so a slightly tinted white does not turn yellow. There is no gamma or white balance by
+  default (they darkened and dulled the colours). A deadband and a black threshold (*Stabilité*, *Noir en dessous de*)
+  stop the LEDs from trembling. Smoothing lasts the same time at any frame rate.
+- The link is watched: unplugging, sleep or DX Light reopened → automatic reconnection.
+- The lighting controller runs in its own thread; an error in one mode (secure screen, UAC…) does not stop the others.
