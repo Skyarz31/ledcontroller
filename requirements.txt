@@ -1,0 +1,6 @@
+numpy>=1.26
+mss>=9.0
+pyserial>=3.5
+hidapi>=0.14
+PySide6-Essentials>=6.6
+pyaudiowpatch>=0.2.12
