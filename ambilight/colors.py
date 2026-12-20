@@ -15,6 +15,7 @@ _LUMA = np.array([0.299, 0.587, 0.114], dtype=np.float32)
 ADAPT_RANGE = 70.0          # écart (sur 255) à partir duquel un changement n'est plus lissé du tout
 NEUTRAL_RAMP = 0.22         # écart max-min (0-1) à partir duquel la saturation s'applique en entier
 REFERENCE_DT = 1 / 30       # le réglage de lissage se lit « par image à 30 images/s »
+DARK_MAX = 1.5              # « Scènes sombres » à 1 : exposant 2,5 sur le quasi-noir (un écran est vers 2,2)
 
 
 class Smoother:
@@ -50,10 +51,27 @@ class Smoother:
         return self._state
 
 
-def correct(rgb: np.ndarray, settings: Settings) -> np.ndarray:
+def dark_curve(x: np.ndarray, strength: float) -> np.ndarray:
+    """Assombrit les tons foncés comme le fait un écran, sans toucher aux tons clairs ni aux teintes.
+
+    Une LED émet une lumière proportionnelle à la valeur reçue ; un écran, lui, rend une valeur de 25 sur 255
+    environ 10 fois plus sombre que ça (gamma ~2,2). Sans correction, une scène sombre éclaire donc la pièce
+    bien plus que l'image. La courbe agit sur l'intensité (canal le plus fort) avec un exposant qui va de
+    1 + 1,5 × `strength` sur le noir à 1 sur le blanc : les couleurs vives et les tons clairs restent tels quels,
+    et le rapport entre canaux (la teinte, la saturation) est conservé.
+    """
+    if strength <= 0:
+        return x
+    v = x.max(axis=1, keepdims=True)
+    safe = np.maximum(v, np.float32(1e-6))
+    exponent = 1.0 + np.float32(strength * DARK_MAX) * (1.0 - v) ** 2
+    return x * (safe ** exponent / safe)
+
+
+def correct(rgb: np.ndarray, settings: Settings, dark: float = 0.0) -> np.ndarray:
     """RGB flottant 0-255, forme (N, 3) -> RGB uint8 corrigé.
 
-    Ordre : saturation, gamma, balance des blancs, luminosité.
+    Ordre : saturation, scènes sombres (`dark`, 0-1), gamma, balance des blancs, luminosité.
     """
     x = np.clip(np.asarray(rgb, dtype=np.float32) / 255.0, 0.0, 1.0)
 
@@ -66,6 +84,7 @@ def correct(rgb: np.ndarray, settings: Settings) -> np.ndarray:
     gain = 1.0 + (np.float32(settings.saturation) - 1.0) * ramp
     x = np.clip(gray + (x - gray) * gain, 0.0, 1.0)
 
+    x = dark_curve(x, dark)
     x = x ** np.float32(settings.gamma)
     x = x * np.asarray(settings.white_balance, dtype=np.float32)
     x = x * np.float32(settings.brightness)

@@ -5,7 +5,7 @@ import numpy as np
 
 from ambilight import capture
 from ambilight.capture import BarDetector, SampleOptions, zone_colors
-from ambilight.colors import Smoother
+from ambilight.colors import Smoother, correct, dark_curve
 from ambilight.config import Settings
 from ambilight.modes import AmbilightMode, ModeContext
 from tests.test_pipeline import FakeScreen, blank, settings
@@ -191,6 +191,79 @@ class WholeMode(unittest.TestCase):
         clean = AmbilightMode.sanitize(saved)
         self.assertEqual(clean["smoothing"], 0.3)
         self.assertEqual(clean["bars"], True)
+
+
+class DarkScenes(unittest.TestCase):
+    """Une LED émet une lumière proportionnelle à la valeur reçue, un écran non : sans courbe, une scène sombre
+    éclaire la pièce bien plus que l'image (constaté sur une scène de film sombre : ~4 % contre ~0,7 %)."""
+
+    def grays(self, *levels):
+        return np.array([[v, v, v] for v in levels], np.float32) / 255.0
+
+    def test_zero_strength_changes_nothing(self):
+        x = self.grays(5, 40, 128, 255)
+        np.testing.assert_array_equal(dark_curve(x, 0.0), x)
+
+    def test_darks_are_much_darker_and_lights_barely_move(self):
+        out = dark_curve(self.grays(25, 40, 191, 255), 0.6)[:, 0] * 255
+        self.assertLess(out[0], 25 / 3)                          # un gris très sombre : bien plus faible
+        self.assertLess(out[1], 40 / 2)
+        self.assertGreater(out[2], 185)                          # un ton clair : presque intact
+        self.assertAlmostEqual(out[3], 255, places=3)            # le blanc ne bouge pas
+
+    def test_full_colors_and_hues_are_kept(self):
+        x = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.2, 0.1, 0.05]], np.float32)
+        out = dark_curve(x, 0.8)
+        np.testing.assert_allclose(out[:2], x[:2], atol=1e-6)    # rouge et bleu purs : intacts
+        np.testing.assert_allclose(out[2] / out[2, 0], x[2] / x[2, 0], rtol=1e-4)   # un brun sombre reste ce brun
+
+    def test_the_curve_keeps_the_order_of_levels(self):
+        levels = dark_curve(self.grays(*range(256)), 1.0)[:, 0]
+        self.assertTrue(np.all(np.diff(levels) >= 0))
+
+    def test_correct_applies_it_only_when_asked(self):
+        s = settings(saturation=1.0)
+        rgb = np.array([[30.0, 30.0, 30.0]], np.float32)
+        self.assertEqual(correct(rgb, s)[0, 0], 30)
+        self.assertLess(correct(rgb, s, dark=0.6)[0, 0], 10)
+
+
+class DarkScenesInTheMode(unittest.TestCase):
+    def make(self, rgb, **params):
+        s = top_only(band_depth=0.25)
+        screen = FakeScreen(rgb)
+        values = AmbilightMode.defaults()
+        values.update({"smoothing": 0.0, "saturation": 1.0, "steady": 0.0, "black_below": 0.0, **params})
+        mode = AmbilightMode(ModeContext(s, values, screen.grab, screen.size))
+        mode.open()
+        self.addCleanup(mode.close)
+        return mode
+
+    def scene(self, level, w=160, h=90):
+        return np.full((h, w, 3), level, np.uint8)
+
+    def test_a_dark_scene_lights_far_less_by_default_than_without_the_curve(self):
+        flat = self.make(self.scene(28), dark=0.0).render(1 / 30)
+        curved = self.make(self.scene(28)).render(1 / 30)
+        self.assertGreater(flat.mean(), 2.5 * curved.mean())
+        self.assertGreater(curved.max(), 0)                      # une lueur, pas le noir complet
+
+    def test_a_bright_scene_is_not_dimmed(self):
+        flat = self.make(self.scene(220), dark=0.0).render(1 / 30)
+        curved = self.make(self.scene(220)).render(1 / 30)
+        self.assertGreaterEqual(curved.min(), flat.min() - 6)
+
+    def test_the_black_threshold_reads_the_screen_not_the_dimmed_output(self):
+        # écran à 25 : au-dessus du seuil de 20, la LED garde sa lueur même si la courbe la rend très faible
+        lit = self.make(self.scene(25), black_below=20.0).render(1 / 30)
+        self.assertGreater(lit.max(), 0)
+        off = self.make(self.scene(15), black_below=20.0).render(1 / 30)
+        self.assertEqual(off.max(), 0)
+
+    def test_older_saved_settings_get_the_dark_curve_and_presets_set_it(self):
+        self.assertEqual(AmbilightMode.sanitize({"smoothing": 0.3})["dark"], 0.6)
+        preset = next(p for p in AmbilightMode.params if p.key == "preset")
+        self.assertGreater(preset.applies["cinema"]["dark"], preset.applies["game"]["dark"])
 
 
 if __name__ == "__main__":

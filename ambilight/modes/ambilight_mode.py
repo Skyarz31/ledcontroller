@@ -20,9 +20,9 @@ class AmbilightMode(Mode):
               desc="Un réglage de départ pour le lissage et les couleurs",
               options=(("cinema", "Cinéma"), ("balanced", "Équilibré"), ("game", "Jeu")),
               applies={
-                  "cinema": {"smoothing": 0.6, "saturation": 1.3, "reactivity": 0.5, "edge": 0.4},
-                  "balanced": {"smoothing": 0.4, "saturation": 1.6, "reactivity": 0.7, "edge": 0.5},
-                  "game": {"smoothing": 0.15, "saturation": 2.0, "reactivity": 0.9, "edge": 0.7},
+                  "cinema": {"smoothing": 0.6, "saturation": 1.3, "reactivity": 0.5, "edge": 0.4, "dark": 0.75},
+                  "balanced": {"smoothing": 0.4, "saturation": 1.6, "reactivity": 0.7, "edge": 0.5, "dark": 0.6},
+                  "game": {"smoothing": 0.15, "saturation": 2.0, "reactivity": 0.9, "edge": 0.7, "dark": 0.45},
               }),
         Param("smoothing", "Lissage", "slider", 0.4, "Haut : transitions douces. Bas : réaction immédiate",
               min=0.0, max=0.95, old_defaults=(0.5,)),
@@ -34,6 +34,9 @@ class AmbilightMode(Mode):
               "(les LED suivent ce qui touche le bord). Bas : toute la bande est moyennée", min=0.0, max=1.0),
         Param("vivid", "Couleurs franches", "slider", 0.5, "Haut : une couleur franche (un rouge, un bleu) l'emporte "
               "sur les tons ternes de la zone au lieu de se mélanger en brun", min=0.0, max=1.0),
+        Param("dark", "Scènes sombres", "slider", 0.6, "Haut : une scène sombre reste sombre sur les LED, comme à "
+              "l'écran. Bas : les LED gardent une lueur même quand l'image est sombre (les tons clairs et les couleurs "
+              "vives ne changent pas)", min=0.0, max=1.0),
         Param("bars", "Ignorer les bandes noires", "toggle", True, "Films en 21:9 ou 4:3 : les LED suivent l'image "
               "et pas les bandes noires"),
         Param("wb_r", "Balance — rouge", "slider", 1.0, "Chaque canal est un gain : 1 = rien de modifié", min=0.0, max=1.0),
@@ -46,12 +49,13 @@ class AmbilightMode(Mode):
               "(plus fidèle et plus lumineux que la moyenne des valeurs)", expert=True),
         Param("steady", "Stabilité", "slider", 3.0, "Variation minimale (sur 255) pour qu'une LED change : "
               "évite qu'elles tremblent quand presque rien ne bouge", min=0.0, max=12.0, fmt="{:.0f}", expert=True),
-        Param("black_below", "Noir en dessous de", "slider", 10.0, "Sous ce niveau (sur 255), la LED reste éteinte : "
+        Param("black_below", "Noir en dessous de", "slider", 10.0, "Quand l'écran est sous ce niveau (sur 255), la LED reste éteinte : "
               "évite le scintillement des scènes sombres", min=0.0, max=40.0, fmt="{:.0f}", expert=True),
     )
 
     def open(self) -> None:
         self._held: np.ndarray | None = None
+        self._held_screen: np.ndarray | None = None
         self._smoother = Smoother()
         self._sampler = ScreenSampler(self.ctx.settings, self.ctx.grab, self.ctx.screen_size)
         self._sampler.__enter__()
@@ -74,19 +78,27 @@ class AmbilightMode(Mode):
         self.status = (f"Bandes noires ignorées : {horizontal} % en haut et en bas" if horizontal >= 3 else
                        f"Bandes noires ignorées : {vertical} % sur les côtés" if vertical >= 3 else "")
         smoothed = self._smoother.update(raw, colors.smoothing, dt, p["reactivity"])
-        return self._stabilize(correct(smoothed, colors), p["steady"], p["black_below"])
+        black = smoothed.max(axis=1) <= p["black_below"] if p["black_below"] > 0 else None
+        return self._stabilize(correct(smoothed, colors, p["dark"]), smoothed, p["steady"], black)
 
-    def _stabilize(self, frame: np.ndarray, steady: float, black_below: float) -> np.ndarray:
-        """Anti-scintillement : le quasi-noir reste noir, et une LED ne bouge pas pour une variation infime."""
+    def _stabilize(self, frame: np.ndarray, screen: np.ndarray, steady: float, black: np.ndarray | None) -> np.ndarray:
+        """Anti-scintillement : le quasi-noir reste noir, et une LED ne bouge pas pour une variation infime.
+
+        Les deux seuils se lisent sur l'écran (`screen`, avant les corrections), pas sur la valeur envoyée : la courbe
+        des scènes sombres écrase les tons foncés et étire un peu les tons moyens, elle ne doit changer ni ce qui
+        compte comme noir ni ce qui compte comme une variation infime.
+        `black` : LED dont la zone de l'écran est sous le seuil « Noir en dessous de ».
+        """
         out = frame.astype(np.int16)
-        if black_below > 0:
-            out[out.max(axis=1) <= black_below] = 0
-        held = self._held
+        screen = np.asarray(screen, dtype=np.float32)
+        if black is not None:
+            out[black] = 0
+        held, held_screen = self._held, self._held_screen
         if steady > 0 and held is not None and held.shape == out.shape:
-            still = np.abs(out - held).max(axis=1) < steady
+            still = np.abs(screen - held_screen).max(axis=1) < steady
             still &= out.any(axis=1) == held.any(axis=1)      # un passage au noir (ou du noir) n'est jamais retenu
             out[still] = held[still]
-        self._held = out
+            screen = screen.copy()
+            screen[still] = held_screen[still]                # une lente dérive finit par compter : on compare à l'ancienne
+        self._held, self._held_screen = out, screen
         return out.astype(np.uint8)
-
-

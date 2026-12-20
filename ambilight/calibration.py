@@ -58,12 +58,13 @@ STEPS: tuple[Step, ...] = (
          "ni plus ni moins : corrige le nombre de LED du côté concerné.",
          "test", test="range", period=2.6, controls=(Control("counts"),)),
     Step("black", "Noir",
-         "Sur le noir, aucune LED ne doit rester allumée ; sur les gris très sombres, elles peuvent briller faiblement. "
-         "Monte « Noir en dessous de » jusqu'à ce que le noir soit vraiment noir, sans éteindre les gris sombres.",
+         "Sur le noir, aucune LED ne doit rester allumée ; sur les gris sombres, elles doivent rester aussi faibles "
+         "que l'écran. Monte « Noir en dessous de » jusqu'à ce que le noir soit vraiment noir. Si les gris sombres "
+         "éclairent trop la pièce, monte « Scènes sombres » ; s'ils s'éteignent, baisse-le.",
          "capture", period=2.4,
          swatches=(("Noir", (0, 0, 0)), ("Quasi noir (6)", (6, 6, 6)), ("Très sombre (12)", (12, 12, 12)),
                    ("Sombre (22)", (22, 22, 22)), ("Gris foncé (40)", (40, 40, 40))),
-         controls=(Control("param", "black_below"), Control("param", "steady"))),
+         controls=(Control("param", "black_below"), Control("param", "dark"), Control("param", "steady"))),
     Step("white", "Blanc et gris neutres",
          "Le blanc et les gris des LED doivent paraître aussi neutres que ceux de l'écran : ni jaune, ni bleu, ni rose. "
          "Baisse le canal en trop (blanc trop bleu : baisse le bleu ; trop jaune : baisse le rouge et le vert).",
@@ -82,7 +83,8 @@ STEPS: tuple[Step, ...] = (
          controls=(Control("param", "saturation"), Control("param", "vivid"))),
     Step("grays", "Gris et luminosité",
          "Les marches de gris doivent monter régulièrement, chacune visiblement plus claire que la précédente. Si les "
-         "gris moyens sont trop sombres, baisse le gamma. Règle la luminosité générale selon la pièce.",
+         "gris moyens sont trop sombres, baisse « Scènes sombres » (étape Noir) ou le gamma. Règle la luminosité "
+         "générale selon la pièce.",
          "capture", period=2.2,
          swatches=(("Gris 10 %", (26, 26, 26)), ("Gris 25 %", (64, 64, 64)), ("Gris 50 %", (128, 128, 128)),
                    ("Gris 75 %", (191, 191, 191)), ("Blanc", (255, 255, 255))),

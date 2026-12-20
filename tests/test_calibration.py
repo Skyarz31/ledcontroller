@@ -46,7 +46,7 @@ class Steps(unittest.TestCase):
     def test_what_is_calibrated_covers_everything(self):
         controlled = {c.key or c.kind for s in cal.STEPS for c in s.controls}
         for wanted in ("order", "corner", "direction", "counts", "black_below", "wb_r", "wb_g", "wb_b", "saturation",
-                       "vivid", "gamma", "brightness", "smoothing", "reactivity"):
+                       "vivid", "gamma", "brightness", "smoothing", "reactivity", "dark"):
             self.assertIn(wanted, controlled)
 
     def test_the_black_step_goes_from_black_to_dark_greys_and_the_speed_step_jumps(self):

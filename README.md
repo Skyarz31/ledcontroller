@@ -83,7 +83,7 @@ It covers the screen you capture (set in *Matériel* → *Écran capturé*) and 
 | 1. Ordre des couleurs | Red, green, blue and white on the screen light the same colours on the LEDs | Colour order (RGB, GRB…) |
 | 2. Départ et sens | A white dot runs along the strip (LED 1 stays red); the dot drawn on screen must move with it | Starting corner, direction |
 | 3. Côtés et nombre de LED | Each side lights up in blue and must cover exactly the edge shown on screen | LEDs per side |
-| 4. Noir | Black is really black; very dark greys still glow faintly | *Noir en dessous de*, *Stabilité* |
+| 4. Noir | Black is really black; dark greys stay as dim as on the screen | *Noir en dessous de*, *Scènes sombres*, *Stabilité* |
 | 5. Blanc et gris neutres | White and greys are neither yellow, blue nor pink | White balance (R, G, B) |
 | 6. Couleurs | Reds, greens, skin tones, pastels are neither washed out nor garish | *Saturation*, *Couleurs franches* |
 | 7. Gris et luminosité | Grey steps rise evenly | Gamma, brightness |
@@ -157,6 +157,7 @@ app explains. The repository is set by `REPO` in `ambilight/updater.py`.
 | Colours look dull or wrong | Run the [calibration](#calibration), or *Modes* → Ambilight → raise *Saturation* or *Couleurs franches*. |
 | Calibration says "La capture ne lit pas la couleur affichée" | Turn off HDR and the night light / blue-light filter in Windows, and check *Matériel* → *Écran capturé* is the screen the pattern appears on. |
 | LEDs flicker or move when almost nothing changes on screen | Ambilight expert settings: raise *Stabilité* and *Noir en dessous de*. |
+| LEDs too bright in dark scenes (night scenes, horror films) | *Modes* → Ambilight → raise *Scènes sombres* (default 0.6). Lower it if dark scenes go completely off. |
 | Films have dark or dim LEDs at the top and bottom | Make sure *Ignorer les bandes noires* is on (it is by default). |
 | Update says "GitHub répond 404" | The repository is private or does not exist. It must be public. |
 | Update says it cannot write to its folder | Move `LedController.exe` to a folder you own (not `Program Files`). |
@@ -249,9 +250,13 @@ moves the settings folder (useful for tests).
 - **Ambilight colours:** zones are averaged in real (linear) light, with a weight that favours the strip of pixels at the
   screen edge and strong colours over dull ones; black bars of films are detected and ignored; changes are smoothed less
   the bigger they are, so a scene cut is followed at once while noise stays calm. Saturation (default 1.6) leaves
-  near-neutral tones alone, so a slightly tinted white does not turn yellow. There is no gamma or white balance by
-  default (they darkened and dulled the colours). A deadband and a black threshold (*Stabilité*, *Noir en dessous de*)
-  stop the LEDs from trembling. Smoothing lasts the same time at any frame rate.
+  near-neutral tones alone, so a slightly tinted white does not turn yellow. An LED gives off light in proportion to the
+  value it gets, while a screen renders dark values far darker (gamma ~2.2): without care, a dark scene lights the room
+  several times more than the picture does. The *Scènes sombres* curve fixes that on the intensity only: its exponent
+  goes from 1 + 1.5 × strength on black to 1 on white, so dark tones fall back to screen-like levels while light tones,
+  full colours and hues are untouched. There is no global gamma or white balance by default (they darkened and dulled
+  the colours). A deadband and a black threshold (*Stabilité*, *Noir en dessous de*), both read on the screen level
+  before any correction, stop the LEDs from trembling. Smoothing lasts the same time at any frame rate.
 - **Calibration:** the patterns are shown on the captured screen and go through the real capture, so the sliders tune the
   real pipeline. Steps that need an exact image on the strip (colour order, start and direction, sides) use the
   controller's own tests instead (`solid`, `chase`, `range`). The automatic measurement samples the screen with its own
