@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QPushButton, Q
 
 from .. import paths, updater
 from . import theme
+from .calibration import CalibrationWindow
 from .pages import AboutPage, ChecksPage, HardwarePage, ModesPage, SystemPage
 from .services import Services
 from .versions import VersionsDialog
@@ -185,6 +186,26 @@ class MainWindow(QWidget):
 
     def open_versions(self) -> None:
         VersionsDialog(self, self.sv).exec()
+
+    def open_calibration(self) -> None:
+        """Lance l'assistant de calibration en plein écran sur l'écran capturé (une seule fois à la fois)."""
+        if getattr(self, "_calibration", None) is not None:
+            self._calibration.raise_()
+            return
+        self.sv.controller.stop_test()
+        wizard = CalibrationWindow(self.sv)
+        self._calibration = wizard
+        wizard.done.connect(self._calibration_done)
+        wizard.open()
+
+    def _calibration_done(self, kept: bool) -> None:
+        wizard, self._calibration = self._calibration, None
+        if wizard is not None:
+            wizard.deleteLater()
+        self.sv.notice.emit("Calibration enregistrée." if kept else "Calibration annulée : réglages d'avant remis.")
+        self.sv.calibration_changed.emit()
+        self.raise_()
+        self.activateWindow()
 
     def show_page(self, key: str) -> None:
         self.nav[key].setChecked(True)

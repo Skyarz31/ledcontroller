@@ -49,18 +49,20 @@ class TestPattern:
 
     "solid"  : toutes les LED d'une couleur fixe (comme un interrupteur, le temps de regarder derrière l'écran) ;
     "marker" : une seule LED allumée en blanc (la numéro `index`), la LED 1 restant rouge : sert à compter ;
-    "chase"  : un point blanc qui parcourt la bande en boucle.
+    "chase"  : un point blanc qui parcourt la bande en boucle ;
+    "range"  : `count` LED de la couleur donnée, à partir de la numéro `index` (un côté de l'écran, pour la calibration).
     """
 
-    KINDS = ("solid", "marker", "chase")
+    KINDS = ("solid", "marker", "chase", "range")
     PER_LED = 0.12
 
-    def __init__(self, kind: str, n: int, color: tuple = (255, 255, 255), index: int = 1) -> None:
+    def __init__(self, kind: str, n: int, color: tuple = (255, 255, 255), index: int = 1, count: int = 1) -> None:
         if kind not in self.KINDS:
             raise ValueError(f"test inconnu : {kind}")
         self.kind, self.n = kind, max(1, n)
         self.color = tuple(int(c) for c in color)
         self.index = index
+        self.count = max(1, count)
         self.t = 0.0
 
     def render(self, dt: float) -> np.ndarray:
@@ -68,6 +70,9 @@ class TestPattern:
         frame = np.zeros((self.n, 3), dtype=np.uint8)
         if self.kind == "solid":
             frame[:] = self.color
+        elif self.kind == "range":
+            start = min(max(self.index, 1), self.n) - 1
+            frame[start:start + self.count] = self.color
         elif self.kind == "marker":
             frame[0] = (255, 0, 0)
             frame[min(max(self.index, 1), self.n) - 1] = (255, 255, 255) if self.index > 1 else (255, 0, 0)
@@ -224,10 +229,10 @@ class Controller:
         """Nombre de LED annoncé par le contrôleur (0 tant qu'on ne le sait pas)."""
         return self.info.lamps if self.info else 0
 
-    def run_test(self, kind: str, color: tuple = (255, 255, 255), index: int = 1) -> None:
+    def run_test(self, kind: str, color: tuple = (255, 255, 255), index: int = 1, count: int = 1) -> None:
         """Lance (ou change) un test, qui reste affiché jusqu'à stop_test()."""
         n = max(self.settings.total_leds, self.lamps)        # toutes les LED du contrôleur, même celles hors réglage
-        self._test = TestPattern(kind, n, color, index)
+        self._test = TestPattern(kind, n, color, index, count)
 
     def stop_test(self) -> None:
         if self._test is not None:

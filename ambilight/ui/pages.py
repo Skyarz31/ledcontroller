@@ -1,6 +1,8 @@
 """Les pages de l'application : Modes, Matériel, Système, Vérifications, À propos."""
 from __future__ import annotations
 
+import time
+
 from PySide6.QtCore import QTimer, Qt, Signal
 from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout,
                                QWidget)
@@ -69,6 +71,14 @@ class Page(QWidget):
 # ---------------------------------------------------------------------------
 # Modes
 # ---------------------------------------------------------------------------
+class _Always:
+    """Ligne qui n'est pas un réglage du mode : toujours visible."""
+
+    @staticmethod
+    def is_visible(params: dict) -> bool:
+        return True
+
+
 class ParamPanel(Card):
     """Les réglages du mode choisi, générés à partir de la description de ses paramètres."""
 
@@ -93,6 +103,12 @@ class ParamPanel(Card):
             self.vbox.addWidget(row)
             self.controls[p.key] = (p, control)
             self.rows.append((p, row))
+        if mode_cls.id == "ambilight":
+            shortcut = SettingRow("Calibration guidée", "Règle les couleurs, le noir, le blanc et la vitesse avec des "
+                                  "images de test affichées en plein écran.",
+                                  button("Calibrer", "secondary", lambda: self.window().open_calibration()))
+            self.vbox.addWidget(shortcut)
+            self.rows.append((_Always, shortcut))
         self._update_visibility()
 
     def _make_control(self, p, value):
@@ -321,6 +337,11 @@ class HardwarePage(Page):
         self.section("Contrôleur", top=0)
         self.add_card([self.device_row])
 
+        self.calibrate_btn = button("Lancer la calibration", "primary", lambda: self.window().open_calibration())
+        self.calibrate_row = SettingRow("Calibration guidée", "", self.calibrate_btn)
+        self.section("Calibration")
+        self.add_card([self.calibrate_row])
+
         self.section("Bande LED")
         self.add_card([
             self.count_row,
@@ -430,6 +451,7 @@ class HardwarePage(Page):
         sv.expert_changed.connect(self._sync_expert)
         sv.device_info_changed.connect(self._refresh_device)
         sv.layout_changed.connect(self._refresh_device)
+        sv.calibration_changed.connect(self._refresh_calibration)
         sv.mode_changed.connect(lambda _: self._sync_tests())
         sv.power_changed.connect(lambda _: self._sync_tests())
         self._poll = QTimer(self, interval=700)                 # état du contrôleur et du test, tant que la page est visible
@@ -437,6 +459,18 @@ class HardwarePage(Page):
         self._sync_all()
         self._sync_expert(sv.state.expert)
         self._refresh_device()
+        self._refresh_calibration()
+
+    # -- calibration -----------------------------------------------------------
+    def _refresh_calibration(self) -> None:
+        when = self.sv.state.last_calibration
+        last = ("Dernière calibration : " + time.strftime("%d/%m/%Y à %H:%M", time.localtime(when))) if when \
+            else "Pas encore calibrée."
+        self.calibrate_row.desc.setText(
+            "Des images de test s'affichent en plein écran et les LED les reproduisent : tu règles l'ordre des couleurs, "
+            "le sens, le noir, le blanc, les couleurs et la vitesse jusqu'à ce que les LED collent à l'écran, puis une "
+            "mesure automatique vérifie tout. " + last)
+        self.calibrate_row.desc.setVisible(True)
 
     # -- contrôleur ----------------------------------------------------------
     def showEvent(self, event) -> None:

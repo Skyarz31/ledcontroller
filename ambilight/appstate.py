@@ -33,6 +33,7 @@ class AppState:
     last_update_check: float = 0.0    # secondes depuis 1970 (UTC)
     known_latest: str = ""            # dernière version stable connue à la dernière vérification
     last_run_version: str = ""        # dernière version lancée : sert à n'afficher les nouveautés qu'une fois
+    last_calibration: float = 0.0     # secondes depuis 1970 de la dernière calibration terminée (0 = jamais)
     schema: int = SCHEMA
 
     def __post_init__(self) -> None:
@@ -55,6 +56,10 @@ class AppState:
             self.last_update_check = max(0.0, float(self.last_update_check))
         except (TypeError, ValueError):
             self.last_update_check = 0.0
+        try:
+            self.last_calibration = max(0.0, float(self.last_calibration))
+        except (TypeError, ValueError):
+            self.last_calibration = 0.0
         for name in ("known_latest", "last_run_version"):
             value = getattr(self, name)
             setattr(self, name, value if isinstance(value, str) and len(value) <= 20 else "")

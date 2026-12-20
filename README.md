@@ -56,12 +56,42 @@ delete the `.exe` and the folder `%LocalAppData%\LedController` (settings and lo
    - *Parcours* (chase): a white dot travels along the strip from LED 1.
 3. **Fix the layout if needed.** In *Matériel*, set the number of LEDs per side, the starting corner (where LED 1 is) and
    the direction (clockwise or not) until the test matches what you see.
-4. **Pick a mode** in the *Modes* page. **Ambilight** follows your screen.
-5. **Start with Windows (optional).** *Système* (system) → *Lancer avec Windows*. The app then starts minimised in the
+4. **Calibrate (recommended).** *Matériel* → **Lancer la calibration**. See [Calibration](#calibration) below: about two
+   minutes, and it is the best way to get colours that match your screen.
+5. **Pick a mode** in the *Modes* page. **Ambilight** follows your screen.
+6. **Start with Windows (optional).** *Système* (system) → *Lancer avec Windows*. The app then starts minimised in the
    tray.
 
 The app stays active near the clock when you close the window (option). Starting it a second time only wakes the first
 instance.
+
+## Calibration
+
+Like the HDR calibration in Windows: test patterns fill the captured screen, the LEDs reproduce them through the **real
+Ambilight pipeline** (capture, saturation, white balance, smoothing…), and you adjust until the LEDs match the screen.
+What you tune is exactly what you get afterwards.
+
+Start it from *Matériel* → **Lancer la calibration**, or from the **Calibrer** button at the end of the Ambilight settings.
+It covers the screen you capture (set in *Matériel* → *Écran capturé*) and shows a small panel in the middle.
+
+1. **Look at the strip behind the screen and compare** it with what is displayed.
+2. **Move the sliders** in the panel; the LEDs change immediately.
+3. **Next** (or `Space`) goes on, **Previous** (or `Backspace`) goes back, `Esc` cancels everything.
+
+| Step | What you check | What it sets |
+|---|---|---|
+| 1. Ordre des couleurs | Red, green, blue and white on the screen light the same colours on the LEDs | Colour order (RGB, GRB…) |
+| 2. Départ et sens | A white dot runs along the strip (LED 1 stays red); the dot drawn on screen must move with it | Starting corner, direction |
+| 3. Côtés et nombre de LED | Each side lights up in blue and must cover exactly the edge shown on screen | LEDs per side |
+| 4. Noir | Black is really black; very dark greys still glow faintly | *Noir en dessous de*, *Stabilité* |
+| 5. Blanc et gris neutres | White and greys are neither yellow, blue nor pink | White balance (R, G, B) |
+| 6. Couleurs | Reds, greens, skin tones, pastels are neither washed out nor garish | *Saturation*, *Couleurs franches* |
+| 7. Gris et luminosité | Grey steps rise evenly | Gamma, brightness |
+| 8. Vitesse de réaction | Black ↔ white flashes are followed without lag or trembling | *Lissage*, *Réaction aux changements* |
+| 9. Mesure automatique | Compares what the capture reads with what is displayed; checks the controller, LED count, capture and send speed | Nothing: it reports (HDR, Windows night light, wrong screen…) |
+| 10. Terminé | A rainbow across the screen; the summary lists every setting that changed | **Garder** saves, **Annuler tout** restores exactly the previous settings |
+
+The calibration runs the real Ambilight, so the mode and power are put back as they were when you finish.
 
 ## Modes
 
@@ -124,7 +154,8 @@ app explains. The repository is set by `REPO` in `ambilight/updater.py`.
 | LEDs frozen on one colour | Same as above: the controller stopped accepting data. If it happens again, set *Matériel* → *Mode expert* → *Format d'envoi* to *Par sections*. |
 | Wrong colours (red shows as green…) | *Matériel* → *Ordre des couleurs*: try `GRB`. |
 | Wrong number of LEDs, or the strip starts in the wrong place | *Matériel* → **Détecter et appliquer**, then fix the starting corner and direction with the *Repérer une LED* test. |
-| Colours look dull | *Modes* → Ambilight → raise *Saturation* or *Couleurs franches*. |
+| Colours look dull or wrong | Run the [calibration](#calibration), or *Modes* → Ambilight → raise *Saturation* or *Couleurs franches*. |
+| Calibration says "La capture ne lit pas la couleur affichée" | Turn off HDR and the night light / blue-light filter in Windows, and check *Matériel* → *Écran capturé* is the screen the pattern appears on. |
 | LEDs flicker or move when almost nothing changes on screen | Ambilight expert settings: raise *Stabilité* and *Noir en dessous de*. |
 | Films have dark or dim LEDs at the top and bottom | Make sure *Ignorer les bandes noires* is on (it is by default). |
 | Update says "GitHub répond 404" | The repository is private or does not exist. It must be public. |
@@ -221,5 +252,10 @@ moves the settings folder (useful for tests).
   near-neutral tones alone, so a slightly tinted white does not turn yellow. There is no gamma or white balance by
   default (they darkened and dulled the colours). A deadband and a black threshold (*Stabilité*, *Noir en dessous de*)
   stop the LEDs from trembling. Smoothing lasts the same time at any frame rate.
+- **Calibration:** the patterns are shown on the captured screen and go through the real capture, so the sliders tune the
+  real pipeline. Steps that need an exact image on the strip (colour order, start and direction, sides) use the
+  controller's own tests instead (`solid`, `chase`, `range`). The automatic measurement samples the screen with its own
+  plain sampler (no edge weighting, no black-bar detection) and compares the median colour of the strip with the
+  pattern (fine under 10/255, warning under 24, error above). Nothing is kept until you press *Garder*.
 - The link is watched: unplugging, sleep or DX Light reopened → automatic reconnection.
 - The lighting controller runs in its own thread; an error in one mode (secure screen, UAC…) does not stop the others.

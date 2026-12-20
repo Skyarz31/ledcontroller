@@ -36,6 +36,7 @@ class Services(QObject):
     notice = Signal(str)              # message court à afficher
     info_arrived = Signal(object)     # le contrôleur a répondu (appelé depuis le thread des LED)
     device_info_changed = Signal()    # nombre de LED, version... à rafraîchir à l'écran
+    calibration_changed = Signal()    # une calibration vient de se terminer (gardée ou annulée)
 
     def __init__(self, settings: Settings, state: AppState, controller: Controller,
                  config_path: str | Path | None = None) -> None:
