@@ -4,10 +4,13 @@ A Windows app that drives a Robobloq / "PC SYNC Backlight" LED strip directly ov
 DX Light. It bundles the lighting modes (screen Ambilight, music, colours, effects), the hardware setup, start with
 Windows, a tray icon, global hotkeys and GitHub updates in one small program.
 
-> The interface is in French. Page names are given below as *French name (English meaning)*.
+> The interface speaks **12 languages** (the same as Quai): English, Français, Español, Português (Brasil), Deutsch,
+> Italiano, Русский, Polski, Türkçe, 한국어, 简体中文 and 繁體中文. By default it follows the Windows display language
+> (English when Windows uses another language). Below, some buttons are also given with their French name, in italics.
 
 **Contents:** [Requirements](#requirements) · [Install (step by step)](#install-step-by-step) ·
-[First start](#first-start-step-by-step) · [Modes](#modes) · [Pages](#pages) · [Updates](#updates) ·
+[First start](#first-start-step-by-step) · [Modes](#modes) · [Pages](#pages) · [Language and theme](#language-and-theme) ·
+[Updates](#updates) ·
 [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source) · [Publishing a release](#publishing-a-release) ·
 [Technical notes](#technical-notes)
 
@@ -111,14 +114,27 @@ Every setting is saved automatically.
 ## Pages
 
 - **Modes**: live preview of the strip, power switch, global brightness, mode choice and its settings.
-- **Matériel** (hardware): controller detection, LEDs per side, starting corner and direction, colour order, captured
-  screen, frames per second, tests. *Mode expert*: USB link, send format, packet pause, capture depth.
-- **Système** (system): start with Windows, light up at launch, close to tray, turn off on exit, **turn off when the PC is
-  locked**, global hotkeys, updates, theme.
-- **Vérifications** (checks): controller, DX Light, autostart, LED count, screen, hotkeys, each with a *Corriger* (fix)
-  button.
+- **Hardware** (*Matériel*): controller detection, LEDs per side, starting corner and direction, colour order, captured
+  screen, frames per second, tests. **Expert mode**: USB link, send format, packet pause, capture depth.
+- **System** (*Système*): start with Windows, light up at launch, close to tray, turn off on exit, **turn off when the PC
+  is locked**, global hotkeys, updates, theme, language.
+- **Checks** (*Vérifications*): controller, DX Light, autostart, LED count, screen, hotkeys, each with a **Fix**
+  (*Corriger*) button.
 
 Global hotkeys: `Ctrl+Alt+L` on/off · `Ctrl+Alt+M` next mode · `Ctrl+Alt+↑/↓` brightness.
+
+## Language and theme
+
+Both are in **System** → **Appearance**.
+
+1. **Theme** — the same four as Quai, applied at once:
+   - **Vice City** (default): the blue and pink of the GTA VI logo, with a blue side bar.
+   - **System**: follows the Windows light/dark mode.
+   - **Light** and **Dark**.
+2. **Language** — **System** follows the Windows display language; or pick one of the 12 languages. The choice applies the
+   next time the app starts (right-click the tray icon → **Quit**, then start it again).
+
+The release notes shown in the **Versions** window are in French or English (English for the other languages).
 
 ## Updates
 
@@ -272,5 +288,9 @@ moves the settings folder (useful for tests).
   controller's own tests instead (`solid`, `chase`, `range`). The automatic measurement samples the screen with its own
   plain sampler (no edge weighting, no black-bar detection) and compares the median colour of the strip with the
   pattern (fine under 10/255, warning under 24, error above). Nothing is kept until you press *Garder*.
+- **Languages:** the French text in the code is its own key (`tr("Lancer la calibration")`); translations live in
+  `ambilight/locales/<language>.json` and are bundled in the exe. A missing translation falls back to French, never to
+  an empty label. `python tools/i18n_keys.py --missing` lists the texts a language lacks, and the tests fail if any
+  language misses a text or breaks a `{}` value.
 - The link is watched: unplugging, sleep or DX Light reopened → automatic reconnection.
 - The lighting controller runs in its own thread; an error in one mode (secure screen, UAC…) does not stop the others.

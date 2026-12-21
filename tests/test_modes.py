@@ -271,7 +271,7 @@ class AppStateFile(unittest.TestCase):
             state = AppState.load(path)
             self.assertEqual(state.mode, "ambilight")
             self.assertEqual(state.brightness, 1.0)
-            self.assertEqual(state.theme, "system")
+            self.assertEqual(state.theme, "vice")
             self.assertEqual(state.modes["solid"]["color"], MODE_BY_ID["solid"].defaults()["color"])
             path.write_text("{pas du json", encoding="utf-8")
             self.assertEqual(AppState.load(path).mode, "ambilight")

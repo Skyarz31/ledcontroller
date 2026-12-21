@@ -6,6 +6,8 @@ import time
 
 import numpy as np
 
+from .i18n import tr
+
 try:
     import pyaudiowpatch as pyaudio  # PyAudio avec la boucle WASAPI de Windows
 except ImportError:
@@ -52,7 +54,7 @@ class LoopbackAnalyzer:
 
     def start(self) -> bool:
         if pyaudio is None:
-            self.error = "module pyaudiowpatch absent"
+            self.error = tr("Son indisponible : module pyaudiowpatch absent")
             return False
         try:
             self._pa = pyaudio.PyAudio()
@@ -67,7 +69,7 @@ class LoopbackAnalyzer:
             self._channels = channels
             return True
         except Exception as exc:  # pas de sortie audio, pilote absent...
-            self.error = f"audio indisponible ({exc})"
+            self.error = tr("Son indisponible ({})", exc)
             self.stop()
             return False
 

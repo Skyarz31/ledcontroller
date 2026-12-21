@@ -19,7 +19,8 @@ a = Analysis(
     [str(ROOT / "launcher.py")],
     pathex=[str(ROOT)],
     # les nouveautés de CETTE version, affichées une fois après une mise à jour (sans réseau)
-    datas=[(str(ROOT / "release-notes" / paths.VERSION), f"release-notes/{paths.VERSION}")],
+    datas=[(str(ROOT / "release-notes" / paths.VERSION), f"release-notes/{paths.VERSION}"),
+           (str(ROOT / "ambilight" / "locales"), "ambilight/locales")],
     excludes=["tkinter", "unittest", "pytest", "PIL",              # PIL ne sert qu'à tools/build.py
               "PySide6.QtWebEngineCore", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtPdf",
               "PySide6.QtSvg", "PySide6.QtOpenGL", "PySide6.QtDBus"],

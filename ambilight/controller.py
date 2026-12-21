@@ -21,6 +21,7 @@ from .driver import LedDriver
 from .hardware import ControllerInfo, read_controller_info
 from .modes import DEFAULT_MODE, MODE_BY_ID, Mode, ModeContext
 from .transport import NullTransport, Transport, TransportError, open_transport
+from .i18n import later, tr
 
 log = logging.getLogger(__name__)
 
@@ -30,8 +31,8 @@ RETRY_MODE_EVERY = 1.5
 LOCK_CHECK_EVERY = 1.0
 OPEN_TIMEOUT = 5.0          # au-delà, on considère que Windows / le contrôleur est bloqué
 SEND_STALL = 3.0            # une image qui n'a pas fini d'être écrite au bout de ce temps : liaison bloquée
-HUNG_MESSAGE = ("Le contrôleur USB ne répond plus (Windows n'arrive plus à lui parler). "
-                "Quitte l'application, puis débranche et rebranche son câble USB.")
+HUNG_MESSAGE = (later("Le contrôleur USB ne répond plus (Windows n'arrive plus à lui parler). "
+                "Quitte l'application, puis débranche et rebranche son câble USB."))
 NO_DEVICE_ENV = "LEDCONTROLLER_NO_DEVICE"   # =1 : ne touche à aucun matériel (démo, tests)
 
 
@@ -260,7 +261,7 @@ class Controller:
                     self._tick(started, dt)
                 except Exception:
                     log.exception("erreur dans la boucle des LED")
-                    self._drop_transport("erreur d'envoi")
+                    self._drop_transport(later("erreur d'envoi"))
                 if dt > 0:
                     self._fps = 0.9 * self._fps + 0.1 / dt if self._fps else 1.0 / dt
                 self.status.fps = self._fps if self._active() else 0.0
@@ -334,7 +335,7 @@ class Controller:
             frame = np.asarray(mode.render(dt), dtype=np.float32)
         except Exception as exc:   # ex. capture impossible pendant un écran sécurisé : on réessaie plus tard
             log.warning("mode %s : %s", mode.id, exc)
-            self.status.message = f"{mode.title} : {exc}"
+            self.status.message = f"{tr(mode.title)} : {exc}"
             self._close_mode()
             self._mode_retry_at = now + RETRY_MODE_EVERY
             return
@@ -463,7 +464,7 @@ class Controller:
                 self._driver.send(frame)
         except Exception as exc:
             log.warning("envoi impossible : %s", exc)
-            self._drop_transport(HUNG_MESSAGE if isinstance(exc, TransportError) else "liaison perdue, reconnexion…")
+            self._drop_transport(HUNG_MESSAGE if isinstance(exc, TransportError) else later("liaison perdue, reconnexion…"))
 
     # -- mode ------------------------------------------------------------------
     def _ensure_mode(self, now: float) -> Mode | None:
@@ -478,7 +479,7 @@ class Controller:
             mode.open()
         except Exception as exc:
             log.exception("ouverture du mode %s impossible", cls.id)
-            self.status.message = f"{cls.title} : {exc}"
+            self.status.message = f"{tr(cls.title)} : {exc}"
             self._mode_retry_at = now + RETRY_MODE_EVERY
             try:
                 mode.close()
@@ -486,7 +487,7 @@ class Controller:
                 pass
             return None
         self._mode, self._mode_key = mode, cls.id
-        if self.status.message.startswith(cls.title):
+        if self.status.message.startswith(tr(cls.title)):
             self.status.message = ""
         return mode
 

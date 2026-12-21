@@ -6,22 +6,23 @@ import numpy as np
 from .. import layout
 from .base import Mode, Param
 from .util import hex_to_rgb, hsv_to_rgb
+from ..i18n import later
 
 # Couleurs proposées en pastilles (valeur, nom)
 SWATCHES = (
-    ("#ff8395", "Rose"), ("#395fce", "Bleu"), ("#ff3b30", "Rouge"), ("#ff9500", "Orange"),
-    ("#ffd60a", "Jaune"), ("#34c759", "Vert"), ("#00c7be", "Turquoise"), ("#af52de", "Violet"),
-    ("#ffb36b", "Blanc chaud"), ("#ffffff", "Blanc"),
+    ("#ff8395", later("Rose")), ("#395fce", later("Bleu")), ("#ff3b30", later("Rouge")), ("#ff9500", later("Orange")),
+    ("#ffd60a", later("Jaune")), ("#34c759", later("Vert")), ("#00c7be", later("Turquoise")), ("#af52de", later("Violet")),
+    ("#ffb36b", later("Blanc chaud")), ("#ffffff", later("Blanc")),
 )
 
 
 class SolidMode(Mode):
     id = "solid"
-    title = "Couleur"
-    summary = "Une couleur unie, comme une veilleuse"
+    title = later("Couleur")
+    summary = later("Une couleur unie, comme une veilleuse")
     icon = ""
     params = (
-        Param("color", "Couleur", "color", "#ffb36b", "« Blanc chaud » pour une lumière douce", options=SWATCHES),
+        Param("color", later("Couleur"), "color", "#ffb36b", later("« Blanc chaud » pour une lumière douce"), options=SWATCHES),
     )
 
     def render(self, dt: float) -> np.ndarray:
@@ -30,15 +31,15 @@ class SolidMode(Mode):
 
 class RainbowMode(Mode):
     id = "rainbow"
-    title = "Arc-en-ciel"
-    summary = "Un dégradé de teintes qui défile"
+    title = later("Arc-en-ciel")
+    summary = later("Un dégradé de teintes qui défile")
     icon = ""
     params = (
-        Param("speed", "Vitesse", "slider", 0.12, "Tours complets par seconde", min=0.0, max=1.0, fmt="{:.2f}"),
-        Param("scale", "Nombre d'arcs", "slider", 1.0, "Combien de fois les couleurs se répètent sur la bande",
+        Param("speed", later("Vitesse"), "slider", 0.12, later("Tours complets par seconde"), min=0.0, max=1.0, fmt="{:.2f}"),
+        Param("scale", later("Nombre d'arcs"), "slider", 1.0, later("Combien de fois les couleurs se répètent sur la bande"),
               min=0.25, max=4.0, fmt="{:.1f}"),
-        Param("saturation", "Saturation", "slider", 1.0, min=0.0, max=1.0),
-        Param("direction", "Sens", "choice", "forward", options=(("forward", "Avant"), ("backward", "Arrière"))),
+        Param("saturation", later("Saturation"), "slider", 1.0, min=0.0, max=1.0),
+        Param("direction", later("Sens"), "choice", "forward", options=(("forward", later("Avant")), ("backward", later("Arrière")))),
     )
 
     def open(self) -> None:
@@ -55,14 +56,14 @@ class RainbowMode(Mode):
 
 class BreathingMode(Mode):
     id = "breathing"
-    title = "Respiration"
-    summary = "La couleur monte et descend doucement"
+    title = later("Respiration")
+    summary = later("La couleur monte et descend doucement")
     icon = ""
     params = (
-        Param("color", "Couleur", "color", "#ff8395", options=SWATCHES, visible_if=("rainbow", False)),
-        Param("rainbow", "Changer de couleur", "toggle", False, "Une nouvelle teinte à chaque respiration"),
-        Param("rate", "Rythme", "slider", 12.0, "Respirations par minute", min=4.0, max=40.0, fmt="{:.0f}"),
-        Param("floor", "Niveau minimum", "slider", 0.04, "Luminosité au creux de la respiration", min=0.0, max=0.5),
+        Param("color", later("Couleur"), "color", "#ff8395", options=SWATCHES, visible_if=("rainbow", False)),
+        Param("rainbow", later("Changer de couleur"), "toggle", False, later("Une nouvelle teinte à chaque respiration")),
+        Param("rate", later("Rythme"), "slider", 12.0, later("Respirations par minute"), min=4.0, max=40.0, fmt="{:.0f}"),
+        Param("floor", later("Niveau minimum"), "slider", 0.04, later("Luminosité au creux de la respiration"), min=0.0, max=0.5),
     )
 
     def open(self) -> None:
@@ -86,14 +87,14 @@ class BreathingMode(Mode):
 
 class GradientMode(Mode):
     id = "gradient"
-    title = "Dégradé"
-    summary = "Deux couleurs qui se fondent, fixes ou en mouvement"
+    title = later("Dégradé")
+    summary = later("Deux couleurs qui se fondent, fixes ou en mouvement")
     icon = ""
     params = (
-        Param("color_a", "Première couleur", "color", "#395fce", options=SWATCHES),
-        Param("color_b", "Seconde couleur", "color", "#ff8395", options=SWATCHES),
-        Param("animated", "Animé", "toggle", True),
-        Param("speed", "Vitesse", "slider", 0.08, "Tours par seconde", min=0.01, max=0.6,
+        Param("color_a", later("Première couleur"), "color", "#395fce", options=SWATCHES),
+        Param("color_b", later("Seconde couleur"), "color", "#ff8395", options=SWATCHES),
+        Param("animated", later("Animé"), "toggle", True),
+        Param("speed", later("Vitesse"), "slider", 0.08, later("Tours par seconde"), min=0.01, max=0.6,
               visible_if=("animated", True)),
     )
 
@@ -111,14 +112,14 @@ class GradientMode(Mode):
 
 class CometMode(Mode):
     id = "comet"
-    title = "Comète"
-    summary = "Un point lumineux qui court sur la bande"
+    title = later("Comète")
+    summary = later("Un point lumineux qui court sur la bande")
     icon = "\uE945"
     params = (
-        Param("color", "Couleur", "color", "#5b84f0", options=SWATCHES),
-        Param("speed", "Vitesse", "slider", 0.3, "Tours par seconde", min=0.05, max=1.5),
-        Param("tail", "Longueur de la traîne", "slider", 0.25, min=0.03, max=0.8),
-        Param("path", "Trajet", "choice", "loop", options=(("loop", "En boucle"), ("bounce", "Va-et-vient"))),
+        Param("color", later("Couleur"), "color", "#5b84f0", options=SWATCHES),
+        Param("speed", later("Vitesse"), "slider", 0.3, later("Tours par seconde"), min=0.05, max=1.5),
+        Param("tail", later("Longueur de la traîne"), "slider", 0.25, min=0.03, max=0.8),
+        Param("path", later("Trajet"), "choice", "loop", options=(("loop", later("En boucle")), ("bounce", later("Va-et-vient")))),
     )
 
     def open(self) -> None:
@@ -143,12 +144,12 @@ class CometMode(Mode):
 
 class FireMode(Mode):
     id = "fire"
-    title = "Feu"
-    summary = "Des flammes plus vives vers le bas de l'écran"
+    title = later("Feu")
+    summary = later("Des flammes plus vives vers le bas de l'écran")
     icon = "\uEB42"
     params = (
-        Param("intensity", "Intensité", "slider", 1.0, "Hauteur et éclat des flammes", min=0.3, max=1.5),
-        Param("speed", "Agitation", "slider", 1.0, min=0.3, max=3.0, fmt="{:.1f}"),
+        Param("intensity", later("Intensité"), "slider", 1.0, later("Hauteur et éclat des flammes"), min=0.3, max=1.5),
+        Param("speed", later("Agitation"), "slider", 1.0, min=0.3, max=3.0, fmt="{:.1f}"),
     )
     STEP = 1.0 / 30.0
 

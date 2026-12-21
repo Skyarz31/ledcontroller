@@ -23,6 +23,7 @@ from ..config import SIDES
 from ..modes.ambilight_mode import AmbilightMode
 from .pages import COLOR_ORDERS, CORNER_LABELS, SIDE_LABELS
 from .widgets import Card, Combo, Segmented, SettingRow, Stepper, ValueSlider, button, clear_layout, label, text_font
+from ..i18n import later, tr
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ MEASURE_OPTIONS = SampleOptions(linear=False, vivid=0.0, edge_focus=0.0, black_b
 BACKDROP = QColor("#090B16")
 GUIDE = QColor("#2B315C")
 LEVEL_COLORS = {"ok": "#3DD68C", "warn": "#F5B14C", "bad": "#FF6B7A", "info": "#8C93C0"}
-LEVEL_MARK = {"ok": "OK", "warn": "À voir", "bad": "Problème", "info": "Info"}
+LEVEL_MARK = {"ok": "OK", "warn": later("À voir"), "bad": later("Problème"), "info": later("Info")}
 
 
 def target_screen(settings):
@@ -71,7 +72,7 @@ class CalibrationWindow(QWidget):
         if not windowed:
             flags |= Qt.WindowType.WindowStaysOnTopHint
         super().__init__(None, flags)
-        self.setWindowTitle("Calibration")
+        self.setWindowTitle(tr("Calibration"))
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.sv = services
         self._windowed = windowed
@@ -131,10 +132,10 @@ class CalibrationWindow(QWidget):
         nl = QHBoxLayout(nav)
         nl.setContentsMargins(20, 12, 20, 18)
         nl.setSpacing(8)
-        self.cancel_btn = button("Annuler (Échap)", "ghost", lambda: self.finish(False))
-        self.again_btn = button("Relancer la mesure", "secondary", self._start_measure)
-        self.back_btn = button("Précédent", "secondary", lambda: self._go(self.index - 1))
-        self.next_btn = button("Suivant", "primary", self._next)
+        self.cancel_btn = button(tr("Annuler (Échap)"), "ghost", lambda: self.finish(False))
+        self.again_btn = button(tr("Relancer la mesure"), "secondary", self._start_measure)
+        self.back_btn = button(tr("Précédent"), "secondary", lambda: self._go(self.index - 1))
+        self.next_btn = button(tr("Suivant"), "primary", self._next)
         nl.addWidget(self.cancel_btn)
         nl.addStretch(1)
         nl.addWidget(self.again_btn)
@@ -154,17 +155,17 @@ class CalibrationWindow(QWidget):
         for i, row in enumerate(built):
             self.rows_layout.addWidget(row)
             row.set_last(i == len(built) - 1)
-        self.counter.setText(f"Étape {self.index + 1} sur {len(cal.STEPS)}")
-        self.title.setText(step.title)
-        self.text.setText(step.text)
+        self.counter.setText(tr("Étape {} sur {}", self.index + 1, len(cal.STEPS)))
+        self.title.setText(tr(step.title))
+        self.text.setText(tr(step.text))
         self.report_label.setVisible(step.how in ("measure", "summary"))
         self.report_label.setText("")
         self.pill.setVisible(step.how in ("capture", "test", "measure"))
         self.again_btn.setVisible(step.how == "measure")
         self.back_btn.setEnabled(self.index > 0)
         last = self.index == len(cal.STEPS) - 1
-        self.next_btn.setText("Garder ces réglages" if last else "Suivant")
-        self.cancel_btn.setText("Annuler tout" if last else "Annuler (Échap)")
+        self.next_btn.setText(tr("Garder ces réglages") if last else tr("Suivant"))
+        self.cancel_btn.setText(tr("Annuler tout") if last else tr("Annuler (Échap)"))
         self.hint.setText("")
         self._fit_panel()
 
@@ -175,12 +176,12 @@ class CalibrationWindow(QWidget):
             slider = ValueSlider(p.min, p.max, sv.state.modes["ambilight"][c.key], p.fmt, width=230)
             slider.changed.connect(lambda v, key=c.key: self._set_param(key, v))
             self.controls[c.key] = slider
-            return SettingRow(p.label, p.desc, slider)
+            return SettingRow(tr(p.label), tr(p.desc) if p.desc else "", slider)
         if c.kind == "brightness":
             slider = ValueSlider(0.05, 1.0, sv.state.brightness, "{:.0%}", width=230)
             slider.changed.connect(sv.set_brightness)
             self.controls["brightness"] = slider
-            return SettingRow("Luminosité générale", "La même que sur la page Modes", slider)
+            return SettingRow(tr("Luminosité générale"), tr("La même que sur la page Modes"), slider)
         if c.kind == "order":
             combo = Combo()
             for o in COLOR_ORDERS:
@@ -188,23 +189,23 @@ class CalibrationWindow(QWidget):
             combo.setCurrentIndex(max(0, combo.findData(s.color_order)))
             combo.currentIndexChanged.connect(lambda _: self._update(color_order=combo.currentData()))
             self.controls["order"] = combo
-            return SettingRow("Ordre des couleurs", "Le rouge s'allume en vert ? Essaie GRB.", combo)
+            return SettingRow(tr("Ordre des couleurs"), tr("Le rouge s'allume en vert ? Essaie GRB."), combo)
         if c.kind == "corner":
             combo = Combo()
             for corner in layout.CORNERS:
-                combo.addItem(CORNER_LABELS[corner], corner)
+                combo.addItem(tr(CORNER_LABELS[corner]), corner)
             start = layout.describe_start(s)
             combo.setCurrentIndex(max(0, combo.findData(start[0] if start else "top-left")))
             combo.currentIndexChanged.connect(lambda _: self._set_start(corner=combo.currentData()))
             self.controls["corner"] = combo
-            return SettingRow("Où est la LED rouge (n° 1) ?", "Le coin de l'écran où commence la bande", combo)
+            return SettingRow(tr("Où est la LED rouge (n° 1) ?"), tr("Le coin de l'écran où commence la bande"), combo)
         if c.kind == "direction":
-            seg = Segmented([(True, "Horaire"), (False, "Antihoraire")])
+            seg = Segmented([(True, tr("Horaire")), (False, tr("Antihoraire"))])
             start = layout.describe_start(s)
             seg.set_value(start[1] if start else True)
             seg.changed.connect(lambda d: self._set_start(clockwise=d))
             self.controls["direction"] = seg
-            return SettingRow("Sens de la bande", "Le point blanc tourne dans ce sens autour de l'écran", seg)
+            return SettingRow(tr("Sens de la bande"), tr("Le point blanc tourne dans ce sens autour de l'écran"), seg)
         if c.kind == "counts":
             box = QWidget()
             bl = QHBoxLayout(box)
@@ -213,13 +214,13 @@ class CalibrationWindow(QWidget):
             for side in SIDES:
                 col = QVBoxLayout()
                 col.setSpacing(3)
-                col.addWidget(label(SIDE_LABELS[side], "small"), 0, Qt.AlignmentFlag.AlignHCenter)
+                col.addWidget(label(tr(SIDE_LABELS[side]), "small"), 0, Qt.AlignmentFlag.AlignHCenter)
                 st = Stepper(s.leds_on(side), 0, 120)
                 st.changed.connect(lambda v, sd=side: self._set_count(sd, v))
                 col.addWidget(st)
                 bl.addLayout(col)
                 self.controls[f"count_{side}"] = st
-            return SettingRow("Nombre de LED", "", box)
+            return SettingRow(tr("Nombre de LED"), "", box)
         return None
 
     def _fit_panel(self) -> None:
@@ -301,19 +302,20 @@ class CalibrationWindow(QWidget):
         step = self.step
         if step.how == "test" and step.test == "range":
             ranges = cal.side_ranges(self.sv.settings)
-            return [(f"{cal.SIDE_NAMES[side]} : {ranges[side][1]} LED", side) for side in cal.lit_sides(self.sv.settings)]
+            return [(tr("{} : {} LED", tr(cal.SIDE_NAMES[side]), ranges[side][1]), side)
+                    for side in cal.lit_sides(self.sv.settings)]
         if step.how == "test" and step.test == "chase":
-            return [("un point blanc depuis la LED 1", None)]
-        return [(name, rgb) for name, rgb in step.swatches]
+            return [(tr("un point blanc depuis la LED 1"), None)]
+        return [(tr(name), rgb) for name, rgb in step.swatches]
 
     def _show_swatch(self, index: int, instant: bool = False) -> None:
         items = self._items()
         if not items:
-            self.pill.setText("Aucun côté équipé")
+            self.pill.setText(tr("Aucun côté équipé"))
             return
         self._swatch = index % len(items)
         name, value = items[self._swatch]
-        self.pill.setText(f"À l'écran : {name}")
+        self.pill.setText(tr("À l'écran : {}", name))
         step = self.step
         if step.how == "test" and step.test == "solid":
             self.sv.controller.run_test("solid", color=value)
@@ -427,7 +429,7 @@ class CalibrationWindow(QWidget):
     def _start_measure(self) -> None:
         self._end_measure()
         self.measures, self.report = [], []
-        self.report_label.setText("<i>Mesure en cours…</i>")
+        self.report_label.setText("<i>" + tr("Mesure en cours…") + "</i>")
         self._m = {"i": -1, "t": 0.0, "times": [], "problem": "", "sampler": None}
         try:
             sampler = self._factory()
@@ -467,7 +469,7 @@ class CalibrationWindow(QWidget):
             return self._finish_measure()
         name, rgb = cal.MEASURE_SWATCHES[m["i"]]
         self._target, self._color = rgb, [float(v) for v in rgb]      # d'un coup : on mesure l'image stable
-        self.pill.setText(f"À l'écran : {name}")
+        self.pill.setText(tr("À l'écran : {}", name))
 
     def _take_measure(self) -> None:
         m = self._m
@@ -501,7 +503,7 @@ class CalibrationWindow(QWidget):
         rows = []
         for line in self.report:
             color = LEVEL_COLORS[line.level]
-            rows.append(f'<p style="margin:4px 0"><b style="color:{color}">{LEVEL_MARK[line.level]}</b>'
+            rows.append(f'<p style="margin:4px 0"><b style="color:{color}">{tr(LEVEL_MARK[line.level])}</b>'
                         f"&nbsp;·&nbsp; {html.escape(line.text)}</p>")
         self.report_label.setText("".join(rows))
         self._fit_panel()
@@ -513,7 +515,7 @@ class CalibrationWindow(QWidget):
             rows = "".join(f'<p style="margin:3px 0">• <b>{html.escape(name)}</b> : {html.escape(old)} → {html.escape(new)}</p>'
                            for name, old, new in diff)
         else:
-            rows = "<p>Aucun réglage n'a été modifié.</p>"
+            rows = "<p>" + tr("Aucun réglage n'a été modifié.") + "</p>"
         self.report_label.setText(rows)
         self._fit_panel()
 

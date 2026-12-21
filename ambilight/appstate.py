@@ -6,13 +6,14 @@ import logging
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from . import paths
+from . import i18n, paths
 from .modes import DEFAULT_MODE, MODE_BY_ID, MODES
 
 log = logging.getLogger(__name__)
 
-THEMES = ("system", "light", "dark")
-SCHEMA = 3     # 2 : couleurs plus vives (saturation, gamma, balance) ; 3 : saturation 1,6 qui épargne les tons neutres
+THEMES = ("vice", "system", "light", "dark")
+SCHEMA = 4     # 2 : couleurs plus vives (saturation, gamma, balance) ; 3 : saturation 1,6 qui épargne les tons neutres ;
+               # 4 : thèmes de Quai (les anciens « système/clair/sombre » étaient tous teintés Vice : ils passent à Vice City)
 
 
 @dataclass
@@ -26,10 +27,11 @@ class AppState:
     off_on_exit: bool = True       # éteindre les LED en quittant
     off_on_lock: bool = True       # éteindre quand le PC est verrouillé
     hotkeys: bool = True           # raccourcis globaux
-    theme: str = "system"
+    theme: str = "vice"
+    language: str = "auto"            # « auto » = langue d'affichage de Windows, sinon un code de i18n.LANGUAGES
     expert: bool = False
     hardware_detected: bool = False   # la bande a déjà été réglée d'après le contrôleur (nombre de LED...)
-    check_updates: bool = True        # chercher les nouvelles versions (au plus toutes les 12 h)
+    check_updates: bool = True        # chercher les nouvelles versions (au plus toutes les 4 h)
     last_update_check: float = 0.0    # secondes depuis 1970 (UTC)
     known_latest: str = ""            # dernière version stable connue à la dernière vérification
     announced_update: str = ""        # dernière version annoncée par une notification (une seule fois par version)
@@ -49,7 +51,9 @@ class AppState:
         except (TypeError, ValueError):
             self.brightness = 1.0
         if self.theme not in THEMES:
-            self.theme = "system"
+            self.theme = "vice"
+        if self.language != "auto" and self.language not in i18n.CODES:
+            self.language = "auto"
         for name in ("auto_power", "close_to_tray", "off_on_exit", "off_on_lock", "hotkeys", "expert", "hardware_detected",
                      "check_updates"):
             setattr(self, name, bool(getattr(self, name)))
@@ -81,6 +85,8 @@ class AppState:
             if data.get("schema", 1) < SCHEMA:             # fichier d'une ancienne version : nouveaux défauts
                 saved = data.get("modes") if isinstance(data.get("modes"), dict) else {}
                 data["modes"] = {m.id: m.migrate(saved.get(m.id)) for m in MODES}
+                if data.get("schema", 1) < 4:
+                    data["theme"] = "vice"
             data["schema"] = SCHEMA
             return cls(**{k: v for k, v in data.items() if k in known})
         except FileNotFoundError:

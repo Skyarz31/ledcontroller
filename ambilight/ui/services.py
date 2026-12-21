@@ -13,6 +13,7 @@ from ..config import Settings
 from ..controller import Controller
 from ..modes import MODE_BY_ID, MODES
 from .versions import UpdateWatcher
+from ..i18n import tr
 
 log = logging.getLogger(__name__)
 
@@ -64,7 +65,7 @@ class Services(QObject):
             self.saved.emit()
         except OSError as exc:
             log.error("enregistrement impossible : %s", exc)
-            self.notice.emit(f"Enregistrement impossible : {exc}")
+            self.notice.emit(tr("Enregistrement impossible : {}", exc))
 
     def _write_config(self) -> None:
         try:
@@ -72,7 +73,7 @@ class Services(QObject):
             self.saved.emit()
         except OSError as exc:
             log.error("enregistrement du matériel impossible : %s", exc)
-            self.notice.emit(f"Enregistrement impossible : {exc}")
+            self.notice.emit(tr("Enregistrement impossible : {}", exc))
 
     def flush(self) -> None:
         for timer, write in ((self._state_timer, self._write_state), (self._config_timer, self._write_config)):
@@ -154,7 +155,7 @@ class Services(QObject):
         suggestion = hardware.suggest_settings(self.controller.info, hardware.dx_light_profile(), self.primary_aspect())
         if suggestion is None:
             if not automatic:
-                self.notice.emit("Le contrôleur n'a pas répondu : ferme DX Light, vérifie le câble USB, puis réessaie.")
+                self.notice.emit(tr("Le contrôleur n'a pas répondu : ferme DX Light, vérifie le câble USB, puis réessaie."))
             return False
         if not self.update_settings(**suggestion):
             return False
@@ -163,7 +164,7 @@ class Services(QObject):
         names = (("top", "haut"), ("left", "gauche"), ("right", "droite"), ("bottom", "bas"))
         sides = ", ".join(f"{name} {suggestion['leds_' + side]}" for side, name in names if suggestion["leds_" + side])
         total = sum(suggestion[f"leds_{side}"] for side in ("top", "right", "bottom", "left"))
-        self.notice.emit(f"{total} LED réglées : {sides}.")
+        self.notice.emit(tr("{} LED réglées : {}.", total, sides))
         return True
 
     def _on_info(self, info) -> None:

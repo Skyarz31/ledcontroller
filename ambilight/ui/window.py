@@ -5,7 +5,7 @@ import sys
 from ctypes import wintypes
 
 from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QCursor, QFont, QPainter
+from PySide6.QtGui import QColor, QCursor, QFont, QLinearGradient, QPainter
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
@@ -17,6 +17,7 @@ from .services import Services
 from .versions import VersionsDialog
 from .widgets import (NavButton, RailToggle, StatusDot, accent_gradient, button, icon_font, label, repolish,
                       text_font)
+from ..i18n import later, tr
 
 WM_NCHITTEST = 0x0084
 HT = dict(client=1, caption=2, left=10, right=11, top=12, topleft=13, topright=14,
@@ -32,27 +33,30 @@ class Logo(QWidget):
         self.setFixedHeight(76)
 
     def paintEvent(self, _event) -> None:
-        p = theme.current()
+        r = theme.rail()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         tile = QRectF(22, 26, 30, 30)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(accent_gradient(tile))
+        gradient = QLinearGradient(tile.topLeft(), tile.bottomRight())
+        gradient.setColorAt(0, QColor(r.tile_from))
+        gradient.setColorAt(1, QColor(r.tile_to))
+        painter.setBrush(gradient)
         painter.drawRoundedRect(tile, 8, 8)
-        painter.setPen(QColor(p.on_accent))
+        painter.setPen(QColor(r.tile_fg))
         painter.setFont(icon_font(16))
         painter.drawText(tile, Qt.AlignmentFlag.AlignCenter, "")
-        painter.setPen(QColor(p.text))
+        painter.setPen(QColor(r.text))
         painter.setFont(text_font(17, QFont.Weight.DemiBold))
         painter.drawText(QRectF(63, 26, 160, 30), Qt.AlignmentFlag.AlignVCenter, paths.APP_TITLE)
 
 
 class MainWindow(QWidget):
     PAGES = (
-        ("modes", "", "Modes"),
-        ("hardware", "", "Matériel"),
-        ("system", "", "Système"),
-        ("checks", "", "Vérifications"),
+        ("modes", "", later("Modes")),
+        ("hardware", "", later("Matériel")),
+        ("system", "", later("Système")),
+        ("checks", "", later("Vérifications")),
     )
 
     def __init__(self, services: Services, hotkeys_registered) -> None:
@@ -78,15 +82,15 @@ class MainWindow(QWidget):
         rl.addWidget(Logo())
         self.nav: dict[str, NavButton] = {}
         for key, icon, text in self.PAGES:
-            btn = NavButton(icon, text)
+            btn = NavButton(icon, tr(text))
             btn.clicked.connect(lambda _=False, k=key: self.show_page(k))
             rl.addWidget(btn)
             self.nav[key] = btn
         rl.addStretch(1)
-        self.expert = RailToggle("", "Mode expert", services.state.expert)
+        self.expert = RailToggle("", tr("Mode expert"), services.state.expert)
         self.expert.toggledByUser.connect(services.set_expert)
         rl.addWidget(self.expert)
-        about = NavButton("", "À propos")
+        about = NavButton("", tr("À propos"))
         about.clicked.connect(lambda: self.show_page("about"))
         rl.addWidget(about)
         self.nav["about"] = about
@@ -99,7 +103,7 @@ class MainWindow(QWidget):
         status_row.addWidget(self.rail_status, 1)
         rl.addLayout(status_row)
         self.version_badge = button("", "badge", self.open_versions)
-        self.version_badge.setToolTip("Versions : mettre à jour ou revenir en arrière")
+        self.version_badge.setToolTip(tr("Versions : mettre à jour ou revenir en arrière"))
         badge_row = QHBoxLayout()
         badge_row.setContentsMargins(16, 2, 14, 0)
         badge_row.addWidget(self.version_badge, 0, Qt.AlignmentFlag.AlignLeft)
@@ -200,9 +204,9 @@ class MainWindow(QWidget):
         texts.addWidget(self.banner_title)
         texts.addWidget(self.banner_text)
         row.addLayout(texts, 1)
-        later = button("Plus tard", "secondary", self._dismiss_banner)
-        self.banner_install = button("Voir et installer", "primary", self.open_versions)
-        row.addWidget(later)
+        later_btn = button(tr("Plus tard"), "secondary", self._dismiss_banner)
+        self.banner_install = button(tr("Voir et installer"), "primary", self.open_versions)
+        row.addWidget(later_btn)
         row.addWidget(self.banner_install)
         banner.hide()
         return banner
@@ -213,14 +217,14 @@ class MainWindow(QWidget):
 
     def update_version_badge(self) -> None:
         available = self.sv.updates.available
-        self.version_badge.setText(f"↑ {updater.version_text(available)} disponible" if available
+        self.version_badge.setText("↑ " + tr("{} disponible", updater.version_text(available)) if available
                                    else f"v{paths.VERSION}")
         self.version_badge.setProperty("update", bool(available))
         repolish(self.version_badge)
         if available and available != self._banner_dismissed:
-            self.banner_title.setText(f"La version {updater.version_text(available)} est disponible")
-            self.banner_text.setText(f"Tu as la {paths.VERSION}. Les nouveautés s'affichent avant d'installer ; "
-                                     "tes réglages sont gardés.")
+            self.banner_title.setText(tr("La version {} est disponible", updater.version_text(available)))
+            self.banner_text.setText(tr("Tu as la {}. Les nouveautés s'affichent avant d'installer ; tes réglages sont "
+                                        "gardés.", paths.VERSION))
             self.update_banner.show()
         else:
             self.update_banner.hide()
@@ -251,7 +255,7 @@ class MainWindow(QWidget):
         wizard, self._calibration = self._calibration, None
         if wizard is not None:
             wizard.deleteLater()
-        self.sv.notice.emit("Calibration enregistrée." if kept else "Calibration annulée : réglages d'avant remis.")
+        self.sv.notice.emit(tr("Calibration enregistrée.") if kept else tr("Calibration annulée : réglages d'avant remis."))
         self.sv.calibration_changed.emit()
         self.raise_()
         self.activateWindow()
@@ -277,11 +281,11 @@ class MainWindow(QWidget):
     def _status(self) -> None:
         st = self.sv.controller.status
         if st.connected:
-            level, text = "ok", "Contrôleur connecté"
+            level, text = "ok", tr("Contrôleur connecté")
         elif "démo" in st.device:
-            level, text = "info", "Mode démo"
+            level, text = "info", tr("Mode démo")
         else:
-            level, text = "danger", "Contrôleur absent"
+            level, text = "danger", tr("Contrôleur absent")
         self.rail_dot.set_level(level)
         self.rail_status.setText(text)
 

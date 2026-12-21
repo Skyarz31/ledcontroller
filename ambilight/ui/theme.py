@@ -1,4 +1,10 @@
-"""Thème « Vice » (repris de Terminus) : bleu #395FCE et rose #FF8395, clair ou sombre."""
+"""Thèmes, repris tels quels de Quai (couleurs exactes de Terminus) :
+
+  vice   = Vice City, l'identité Terminus : bleu pâle #395FCE et rose #FF8395 du logo GTA VI, clair et plat,
+           avec le rail de navigation en bleu (texte blanc, sélection rose) ;
+  system = suit le mode clair/sombre de Windows (Clair ou Sombre neutres) ;
+  light  = Clair neutre (Snow) ; dark = Sombre neutre (Midnight), gris/noir sans teinte Vice City.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,6 +13,7 @@ from PySide6.QtGui import QColor
 
 FONT_UI = "Segoe UI Variable Text"
 FONT_ICONS = "Segoe Fluent Icons"
+THEMES = ("vice", "system", "light", "dark")
 
 
 @dataclass(frozen=True)
@@ -29,23 +36,43 @@ class Palette:
     ok: str
     thumb: str
     accent2: str
+    select: str = ""              # fond d'une sélection (vide : l'accent, transparent)
+
+    @property
+    def blue_rail(self) -> bool:
+        """Vice City met le bleu sur le rail lui-même (texte blanc, sélection rose)."""
+        return self.name.startswith("vice")
+
+    @property
+    def selection(self) -> str:
+        return self.select or rgba(self.accent, 0.18 if self.dark else 0.10)
 
 
-VICE_DAY = Palette(
-    "vice-day", False, bg="#F6F8FF", panel="#ECF0FC", raised="#FFFFFF", hover="#E3E9FA",
-    line="#DDE3F5", line_strong="#C3CCE8", text="#14193A", muted="#566090", faint="#8791BA",
-    accent="#395FCE", on_accent="#FFFFFF", danger="#D92D20", warn="#A66F00", ok="#1F8A4C",
-    thumb="#FFFFFF", accent2="#FF8395",
+SNOW = Palette(
+    "snow", False, bg="#F6F6F9", panel="#ECECF1", raised="#FFFFFF", hover="#E5E5EB",
+    line="#E0E0E7", line_strong="#C6C6CE", text="#1D1D1F", muted="#6C6C72", faint="#9B9BA3",
+    accent="#0071E3", on_accent="#FFFFFF", danger="#E5372E", warn="#B38600", ok="#248A3D",
+    thumb="#FFFFFF", accent2="#0071E3",
 )
 
-VICE_NIGHT = Palette(
-    "vice-night", True, bg="#0D1128", panel="#141A3D", raised="#1B2350", hover="#28336B",
-    line="#2A3466", line_strong="#44509A", text="#F6F7FF", muted="#A9B2DC", faint="#7882B5",
-    accent="#FF8395", on_accent="#2A0A14", danger="#FF5A4F", warn="#FFD60A", ok="#34D399",
-    thumb="#5B67B0", accent2="#5B84F0",
+MIDNIGHT = Palette(
+    "midnight", True, bg="#1C1C1E", panel="#252527", raised="#2C2C2E", hover="#3A3A3C",
+    line="#38383B", line_strong="#545458", text="#F5F5F7", muted="#9A9AA1", faint="#68686E",
+    accent="#0A84FF", on_accent="#FFFFFF", danger="#FF453A", warn="#FFD60A", ok="#30D158",
+    thumb="#636366", accent2="#0A84FF",
 )
 
-_current = VICE_NIGHT
+# Vice City = les deux couleurs du logo GTA VI : bleu #395FCE et rose #FF8395. Clair et plat (ni néon, ni violet,
+# ni bleu nuit) : fenêtre bleu pâle, cartes blanches, bleu pour tout ce qui est « actif », rose pour la sélection.
+VICE = Palette(
+    "vice-day", False, bg="#E4EBFF", panel="#D3DEFC", raised="#FFFFFF", hover="#D9E3FF",
+    line="#C3D1F5", line_strong="#97ACE6", text="#101B45", muted="#45558F", faint="#7A89BA",
+    accent="#395FCE", on_accent="#FFFFFF", danger="#C23A2E", warn="#A86200", ok="#1E8A6E",
+    thumb="#395FCE", accent2="#FF8395", select="rgba(255, 131, 149, 66)",
+)
+VICE_DAY = VICE_NIGHT = VICE          # anciens noms
+
+_current = VICE
 
 
 def current() -> Palette:
@@ -58,9 +85,51 @@ def set_current(palette: Palette) -> None:
 
 
 def pick(setting: str, system_is_dark: bool) -> Palette:
-    """`setting` : "system", "light" ou "dark"."""
-    dark = system_is_dark if setting == "system" else setting == "dark"
-    return VICE_NIGHT if dark else VICE_DAY
+    """`setting` : "vice", "system", "light" ou "dark"."""
+    if setting == "vice":
+        return VICE
+    if setting == "light":
+        return SNOW
+    if setting == "dark":
+        return MIDNIGHT
+    return MIDNIGHT if system_is_dark else SNOW
+
+
+@dataclass(frozen=True)
+class RailColors:
+    """Couleurs du rail de navigation : celles du thème, ou bleu/blanc/rose pour Vice City."""
+    bg: str
+    text: str
+    muted: str
+    hover: QColor
+    select: QColor
+    select_fg: str
+    track: str
+    toggle_on: str
+    knob_on: str
+    knob_off: str
+    tile_from: str
+    tile_to: str
+    tile_fg: str
+
+
+def rail(p: Palette | None = None) -> RailColors:
+    p = p or _current
+    if p.blue_rail:
+        return RailColors(bg=p.accent, text="#FFFFFF", muted="#FFFFFF", hover=color("#FFFFFF", 40 / 255),
+                          select=QColor(p.accent2), select_fg=p.text, track=rgba_color("#FFFFFF", 90),
+                          toggle_on=p.accent2, knob_on="#FFFFFF", knob_off="#FFFFFF",
+                          tile_from="#FFFFFF", tile_to=p.accent2, tile_fg=p.accent)
+    return RailColors(bg=p.panel, text=p.text, muted=p.muted, hover=QColor(p.hover),
+                      select=color(p.accent, 0.18 if p.dark else 0.10), select_fg=p.accent, track=p.line_strong,
+                      toggle_on=p.accent, knob_on=p.on_accent, knob_off=p.thumb if p.dark else "#FFFFFF",
+                      tile_from=p.accent, tile_to=p.accent2, tile_fg=p.on_accent)
+
+
+def rgba_color(value: str, alpha: int) -> str:
+    """#rrggbb + opacité 0-255 -> « #aarrggbb » (format accepté par QColor)."""
+    c = QColor(value)
+    return f"#{alpha:02x}{c.red():02x}{c.green():02x}{c.blue():02x}"
 
 
 def color(value: str, alpha: float = 1.0) -> QColor:
@@ -85,15 +154,20 @@ def mix(a: str, b: str, t: float) -> QColor:
 
 
 def stylesheet(p: Palette) -> str:
-    select = rgba(p.accent, 0.18 if p.dark else 0.10)
+    select = p.selection
+    r = rail(p)
     return f"""
-* {{ font-family: "{FONT_UI}", "Segoe UI"; font-size: 13px; }}
+* {{ font-family: "{FONT_UI}", "Segoe UI", "Microsoft YaHei UI", "Microsoft JhengHei UI", "Malgun Gothic"; font-size: 13px; }}
 QWidget {{ color: {p.text}; }}
 QWidget#Root {{ background: {p.bg}; }}
 QWidget#PageBody {{ background: transparent; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
-QWidget#Rail {{ background: {p.panel}; border-right: 1px solid {p.line}; }}
+QWidget#Rail {{ background: {r.bg}; border-right: 1px solid {r.bg if p.blue_rail else p.line}; }}
+QWidget#Rail QLabel {{ color: {r.muted}; }}
+QWidget#Rail QPushButton[kind="badge"] {{ color: {r.muted}; }}
+QWidget#Rail QPushButton[kind="badge"]:hover {{ background: {rgba("#FFFFFF", 0.16) if p.blue_rail else p.hover}; color: {r.text}; }}
+QWidget#Rail QPushButton[kind="badge"][update="true"] {{ color: {r.select_fg if p.blue_rail else p.accent}; background: {p.accent2 if p.blue_rail else "transparent"}; }}
 QLabel {{ background: transparent; }}
 QLabel#H1 {{ font-size: 24px; font-weight: 600; }}
 QLabel[role="muted"] {{ color: {p.muted}; }}

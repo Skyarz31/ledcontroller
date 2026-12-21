@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import numpy as np
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import (QColor, QCursor, QFont, QLinearGradient, QPainter, QPainterPath, QPen,
+from PySide6.QtCore import QEasingCurve, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtGui import (QColor, QCursor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen,
                            QRadialGradient)
 from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QColorDialog, QComboBox, QFrame, QHBoxLayout,
                                QLabel, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 from . import theme
 from .theme import FONT_ICONS
+from ..i18n import tr
 
 
 def icon_font(px: int) -> QFont:
@@ -313,11 +314,11 @@ class ColorPick(QWidget):
         layout.setSpacing(7)
         self._swatches: list[_Swatch] = []
         for color, name in presets:
-            sw = _Swatch(color, name)
+            sw = _Swatch(color, tr(name))
             sw.clicked.connect(lambda _=False, c=color: self._choose(c))
             layout.addWidget(sw)
             self._swatches.append(sw)
-        self._custom = _Swatch(None, "Autre couleur…")
+        self._custom = _Swatch(None, tr("Autre couleur…"))
         self._custom.clicked.connect(self._pick_custom)
         layout.addWidget(self._custom)
         self.set_value(value)
@@ -327,7 +328,7 @@ class ColorPick(QWidget):
         self.changed.emit(color)
 
     def _pick_custom(self) -> None:
-        chosen = QColorDialog.getColor(QColor(self._value), self.window(), "Choisir une couleur")
+        chosen = QColorDialog.getColor(QColor(self._value), self.window(), tr("Choisir une couleur"))
         if chosen.isValid():
             self._choose(chosen.name())
 
@@ -400,20 +401,20 @@ class NavButton(QAbstractButton):
         self.update()
 
     def paintEvent(self, _event) -> None:
-        p = theme.current()
+        r = theme.rail()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect()).adjusted(10, 1, -10, -1)
         checked = self.isChecked()
         if checked:
-            painter.setBrush(QColor(theme.color(p.accent, 0.18 if p.dark else 0.10)))
+            painter.setBrush(r.select)
         elif self._hover:
-            painter.setBrush(QColor(p.hover))
+            painter.setBrush(r.hover)
         else:
             painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawRoundedRect(rect, 10, 10)
-        fg = QColor(p.accent if checked else (p.text if self._hover else p.muted))
+        fg = QColor(r.select_fg if checked else (r.text if self._hover else r.muted))
         painter.setPen(fg)
         painter.setFont(icon_font(17))
         painter.drawText(QRectF(rect.left() + 12, rect.top(), 24, rect.height()), Qt.AlignmentFlag.AlignCenter,
@@ -449,20 +450,18 @@ class RailToggle(QAbstractButton):
         self.update()
 
     def paintEvent(self, _event) -> None:
-        p = theme.current()
+        r = theme.rail()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect()).adjusted(10, 1, -10, -1)
         on = self.isChecked()
         painter.setPen(Qt.PenStyle.NoPen)
-        if on:
-            painter.setBrush(QColor(theme.color(p.accent, 0.18 if p.dark else 0.10)))
-        elif self._hover:
-            painter.setBrush(QColor(p.hover))
+        if self._hover:
+            painter.setBrush(r.hover)
         else:
             painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, 10, 10)
-        fg = QColor(p.accent if on else (p.text if self._hover else p.muted))
+        fg = QColor(r.text if self._hover or on else r.muted)
         painter.setPen(fg)
         painter.setFont(icon_font(17))
         painter.drawText(QRectF(rect.left() + 12, rect.top(), 24, rect.height()), Qt.AlignmentFlag.AlignCenter,
@@ -472,10 +471,10 @@ class RailToggle(QAbstractButton):
                          Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
         track = QRectF(rect.right() - 44, rect.center().y() - 9, 32, 18)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(p.accent if on else p.line_strong))
+        painter.setBrush(QColor(r.toggle_on if on else r.track))
         painter.drawRoundedRect(track, 9, 9)
         knob = QRectF(track.right() - 15 if on else track.left() + 3, track.top() + 3, 12, 12)
-        painter.setBrush(QColor(p.on_accent if on else (p.thumb if p.dark else "#FFFFFF")))
+        painter.setBrush(QColor(r.knob_on if on else r.knob_off))
         painter.drawEllipse(knob)
 
 
@@ -490,7 +489,8 @@ class ModeCard(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setMinimumHeight(132)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        # Minimum en hauteur : les cartes d'une même rangée prennent la hauteur de la plus haute
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.running = False
         self._hover = False
 
@@ -501,6 +501,18 @@ class ModeCard(QAbstractButton):
     def leaveEvent(self, e) -> None:
         self._hover = False
         self.update()
+
+    def needed_height(self, width: int) -> int:
+        """La description entière, quelle que soit sa langue : 2 lignes en français, parfois 3 ailleurs."""
+        box = QFontMetrics(text_font(12)).boundingRect(QRect(0, 0, max(40, width - 30), 1000),
+                                                       int(Qt.TextFlag.TextWordWrap), tr(self.mode_cls.summary))
+        return max(132, 86 + box.height() + 14)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        height = self.needed_height(self.width())
+        if height != self.minimumHeight():
+            self.setMinimumHeight(height)
 
     def paintEvent(self, _event) -> None:
         p = theme.current()
@@ -532,11 +544,11 @@ class ModeCard(QAbstractButton):
         painter.setPen(QColor(p.accent if selected else p.text))
         painter.setFont(text_font(15, QFont.Weight.DemiBold))
         painter.drawText(QRectF(rect.left() + 16, rect.top() + 62, rect.width() - 28, 22),
-                         Qt.AlignmentFlag.AlignVCenter, self.mode_cls.title)
+                         Qt.AlignmentFlag.AlignVCenter, tr(self.mode_cls.title))
         painter.setPen(QColor(p.muted))
         painter.setFont(text_font(12))
-        painter.drawText(QRectF(rect.left() + 16, rect.top() + 86, rect.width() - 28, 40),
-                         Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, self.mode_cls.summary)
+        painter.drawText(QRectF(rect.left() + 16, rect.top() + 86, rect.width() - 28, rect.height() - 92),
+                         Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, tr(self.mode_cls.summary))
 
 
 class LedPreview(QWidget):
@@ -635,7 +647,7 @@ class SavedBadge(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         layout.addWidget(StatusDot("ok"))
-        layout.addWidget(label("Enregistré", "small"))
+        layout.addWidget(label(tr("Enregistré"), "small"))
         self._opacity = 0.0
         self._anim = QVariantAnimation(self, duration=1600)
         self._anim.setKeyValueAt(0.0, 0.0)

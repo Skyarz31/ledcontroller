@@ -7,23 +7,24 @@ from ..audio import LoopbackAnalyzer
 from .base import Mode, Param
 from .effects import SWATCHES
 from .util import hex_to_rgb, hsv_to_rgb
+from ..i18n import later
 
 BANDS = 24
 
 
 class MusicMode(Mode):
     id = "music"
-    title = "Musique"
-    summary = "Réagit au son joué par le PC"
+    title = later("Musique")
+    summary = later("Réagit au son joué par le PC")
     icon = ""
     params = (
-        Param("style", "Style", "choice", "spectrum",
-              options=(("spectrum", "Spectre"), ("pulse", "Pulsation"))),
-        Param("color", "Couleur", "color", "#ff8395", "Couleur des pulsations", options=SWATCHES,
+        Param("style", later("Style"), "choice", "spectrum",
+              options=(("spectrum", later("Spectre")), ("pulse", later("Pulsation")))),
+        Param("color", later("Couleur"), "color", "#ff8395", later("Couleur des pulsations"), options=SWATCHES,
               visible_if=("style", "pulse")),
-        Param("sensitivity", "Sensibilité", "slider", 1.0, "Monte-la si les LED restent timides",
+        Param("sensitivity", later("Sensibilité"), "slider", 1.0, later("Monte-la si les LED restent timides"),
               min=0.3, max=3.0, fmt="{:.1f}"),
-        Param("decay", "Retombée", "slider", 0.6, "Haut : les barres retombent lentement", min=0.0, max=0.95),
+        Param("decay", later("Retombée"), "slider", 0.6, later("Haut : les barres retombent lentement"), min=0.0, max=0.95),
     )
 
     def open(self) -> None:

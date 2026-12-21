@@ -26,6 +26,7 @@ from typing import Callable
 from urllib.parse import urlparse
 
 from . import paths
+from .i18n import tr
 
 REPO = "Skyarz31/ledcontroller"
 ASSET_NAME = f"{paths.APP_NAME}.exe"
@@ -103,9 +104,9 @@ def parse_releases(payload: str, asset_name: str = ASSET_NAME) -> list[ReleaseIn
     try:
         data = json.loads(payload)
     except ValueError as exc:
-        raise UpdateError("Réponse de GitHub illisible.") from exc
+        raise UpdateError(tr("Réponse de GitHub illisible.")) from exc
     if not isinstance(data, list):
-        raise UpdateError("Réponse de GitHub inattendue.")
+        raise UpdateError(tr("Réponse de GitHub inattendue."))
     found: list[ReleaseInfo] = []
     for item in data:
         if not isinstance(item, dict) or item.get("draft") or item.get("prerelease"):
@@ -143,7 +144,7 @@ def parse_releases(payload: str, asset_name: str = ASSET_NAME) -> list[ReleaseIn
 class _SafeRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not is_allowed_url(newurl):
-            raise UpdateError("Le téléchargement a été redirigé vers un hôte inattendu.")
+            raise UpdateError(tr("Le téléchargement a été redirigé vers un hôte inattendu."))
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -156,10 +157,10 @@ def default_open(url: str, accept: str = "*/*"):
 
 def _explain_http(code: int) -> UpdateError:
     if code == 404:
-        return UpdateError("Aucune version publique trouvée (GitHub répond 404). Le dépôt est peut-être privé.")
+        return UpdateError(tr("Aucune version publique trouvée (GitHub répond 404). Le dépôt est peut-être privé."))
     if code in (403, 429):
-        return UpdateError("GitHub limite les requêtes pour le moment. Réessaie dans quelques minutes.")
-    return UpdateError(f"GitHub a répondu par une erreur ({code}).")
+        return UpdateError(tr("GitHub limite les requêtes pour le moment. Réessaie dans quelques minutes."))
+    return UpdateError(tr("GitHub a répondu par une erreur ({}).", code))
 
 
 # ---------------------------------------------------------------------------- vérification du fichier
@@ -202,11 +203,10 @@ def verify_executable(path: str | Path, expected: Version,
     """Un programme Windows qui annonce la version attendue. Refuse tout le reste."""
     with open(path, "rb") as handle:
         if handle.read(2) != b"MZ":
-            raise UpdateError("Le fichier téléchargé n'est pas un programme Windows.")
+            raise UpdateError(tr("Le fichier téléchargé n'est pas un programme Windows."))
     found = read_version(path)
     if found != expected:
-        raise UpdateError("Le programme téléchargé annonce une autre version "
-                          f"({version_text(found) if found else 'inconnue'}).")
+        raise UpdateError(tr("Le programme téléchargé annonce une autre version ({}).", version_text(found) if found else tr('inconnue')))
 
 
 # ---------------------------------------------------------------------------- installation
@@ -307,7 +307,7 @@ class Updater:
 
     def _response(self, url: str, accept: str = "*/*"):
         if not is_allowed_url(url):
-            raise UpdateError("Téléchargement refusé : hôte inconnu.")
+            raise UpdateError(tr("Téléchargement refusé : hôte inconnu."))
         try:
             response = self._open(url, accept)
         except UpdateError:
@@ -315,7 +315,7 @@ class Updater:
         except urllib.error.HTTPError as exc:
             raise _explain_http(exc.code) from exc
         except (urllib.error.URLError, OSError) as exc:
-            raise UpdateError("Pas de connexion à GitHub.") from exc
+            raise UpdateError(tr("Pas de connexion à GitHub.")) from exc
         status = getattr(response, "status", 200)
         if status >= 400:
             raise _explain_http(status)
@@ -325,10 +325,10 @@ class Updater:
         with self._response(url, accept) as response:
             length = response.headers.get("Content-Length")
             if length and length.isdigit() and int(length) > limit:
-                raise UpdateError("La réponse est trop volumineuse.")
+                raise UpdateError(tr("La réponse est trop volumineuse."))
             data = response.read(limit + 1)
         if len(data) > limit:
-            raise UpdateError("La réponse est trop volumineuse.")
+            raise UpdateError(tr("La réponse est trop volumineuse."))
         return data.decode("utf-8", errors="replace")
 
     def list_releases(self) -> list[ReleaseInfo]:
@@ -365,10 +365,10 @@ class Updater:
                  cancel: threading.Event | None = None) -> Path:
         """Télécharge à côté de `target_exe` et vérifie taille, SHA-256 et version. Renvoie le fichier vérifié."""
         if not release.has_asset:
-            raise UpdateError("Cette version ne contient pas de fichier à installer.")
+            raise UpdateError(tr("Cette version ne contient pas de fichier à installer."))
         expected = self._expected_checksum(release)
         if expected is None:
-            raise UpdateError("Cette version ne publie pas de somme de contrôle : son intégrité ne peut pas être vérifiée.")
+            raise UpdateError(tr("Cette version ne publie pas de somme de contrôle : son intégrité ne peut pas être vérifiée."))
         temp = Path(str(target_exe) + ".download")
         temp.unlink(missing_ok=True)
         digest = hashlib.sha256()
@@ -376,11 +376,11 @@ class Updater:
             with self._response(release.asset_url or "") as response:
                 final = response.geturl() if hasattr(response, "geturl") else release.asset_url
                 if not is_allowed_url(final):
-                    raise UpdateError("Le téléchargement a été redirigé vers un hôte inattendu.")
+                    raise UpdateError(tr("Le téléchargement a été redirigé vers un hôte inattendu."))
                 length = response.headers.get("Content-Length")
                 total = int(length) if length and length.isdigit() else release.asset_size
                 if total != release.asset_size:
-                    raise UpdateError("La taille du fichier ne correspond pas à celle annoncée.")
+                    raise UpdateError(tr("La taille du fichier ne correspond pas à celle annoncée."))
                 done = 0
                 with open(temp, "wb") as out:
                     while True:
@@ -391,15 +391,15 @@ class Updater:
                             break
                         done += len(chunk)
                         if done > release.asset_size:
-                            raise UpdateError("Le téléchargement est plus gros que prévu.")
+                            raise UpdateError(tr("Le téléchargement est plus gros que prévu."))
                         digest.update(chunk)
                         out.write(chunk)
                         if progress is not None:
                             progress(done, total)
                 if done != release.asset_size:
-                    raise UpdateError("Le téléchargement est incomplet.")
+                    raise UpdateError(tr("Le téléchargement est incomplet."))
             if digest.hexdigest() != expected.lower():
-                raise UpdateError("La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.")
+                raise UpdateError(tr("La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié."))
             verify_executable(temp, release.version, self._read_version)
             return temp
         except BaseException:

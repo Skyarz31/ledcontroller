@@ -7,6 +7,7 @@ from typing import Callable
 from . import paths, system
 from .config import Settings
 from .controller import Status
+from .i18n import tr
 
 
 @dataclass
@@ -32,62 +33,61 @@ def run_checks(
     checks: list[Check] = []
 
     if status.connected:
-        checks.append(Check("device", "Contrôleur LED", f"Connecté — {status.device}", "ok"))
+        checks.append(Check("device", tr("Contrôleur LED"), tr("Connecté — {}", status.device), "ok"))
     elif "démo" in status.device:
-        checks.append(Check("device", "Contrôleur LED", "Mode démo : aucun matériel n'est utilisé", "info"))
+        checks.append(Check("device", tr("Contrôleur LED"), tr("Mode démo : aucun matériel n'est utilisé"), "info"))
     else:
-        detail = status.message or "Introuvable. Branche le contrôleur en USB."
-        checks.append(Check("device", "Contrôleur LED", detail, "danger"))
+        detail = status.message or tr("Introuvable. Branche le contrôleur en USB.")
+        checks.append(Check("device", tr("Contrôleur LED"), detail, "danger"))
 
     if status.connected and info is not None:
         if info.lamps == settings.total_leds:
-            checks.append(Check("leds", "Nombre de LED", f"{info.lamps} LED, comme le contrôleur", "ok"))
+            checks.append(Check("leds", tr("Nombre de LED"), tr("{} LED, comme le contrôleur", info.lamps), "ok"))
         else:
             checks.append(Check(
-                "leds", "Nombre de LED",
-                f"Le contrôleur a {info.lamps} LED, la bande est réglée sur {settings.total_leds} : les autres restent "
-                "éteintes ou mal placées", "warn", "detect", "Corriger"))
+                "leds", tr("Nombre de LED"),
+                tr("Le contrôleur a {} LED, la bande est réglée sur {} : les autres restent éteintes ou mal placées", info.lamps, settings.total_leds), "warn", "detect", tr("Corriger")))
     elif status.connected:
-        checks.append(Check("leds", "Nombre de LED", f"{settings.total_leds} LED (le contrôleur ne l'indique pas)", "info"))
+        checks.append(Check("leds", tr("Nombre de LED"), tr("{} LED (le contrôleur ne l'indique pas)", settings.total_leds), "info"))
 
     dx = dx_fn()
     if dx:
         names = ", ".join(sorted({name for _, name in dx}))
-        checks.append(Check("dx", "DX Light", f"{names} est ouvert : il occupe le contrôleur", "danger",
-                            "close_dx", "Fermer DX Light"))
+        checks.append(Check("dx", tr("DX Light"), tr("{} est ouvert : il occupe le contrôleur", names), "danger",
+                            "close_dx", tr("Fermer DX Light")))
     else:
-        checks.append(Check("dx", "DX Light", "Fermé", "ok"))
+        checks.append(Check("dx", tr("DX Light"), tr("Fermé"), "ok"))
 
     startup = startup_fn()
     if startup == "ok":
-        checks.append(Check("startup", "Lancement avec Windows", "Activé", "ok"))
+        checks.append(Check("startup", tr("Lancement avec Windows"), tr("Activé"), "ok"))
     elif startup == "stale":
-        checks.append(Check("startup", "Lancement avec Windows",
-                            "Activé, mais le programme a été déplacé : l'ancien chemin ne marchera plus", "warn",
-                            "fix_startup", "Corriger"))
+        checks.append(Check("startup", tr("Lancement avec Windows"),
+                            tr("Activé, mais le programme a été déplacé : l'ancien chemin ne marchera plus"), "warn",
+                            "fix_startup", tr("Corriger")))
     else:
-        checks.append(Check("startup", "Lancement avec Windows", "Désactivé", "info",
-                            "enable_startup", "Activer"))
+        checks.append(Check("startup", tr("Lancement avec Windows"), tr("Désactivé"), "info",
+                            "enable_startup", tr("Activer")))
 
     if monitors:
         wanted = settings.monitor
         real = [m for m in monitors[1:]] or monitors
         if wanted == "primary" or (isinstance(wanted, int) and 0 <= wanted < len(monitors)):
             main = next((m for m in real if m.get("is_primary")), real[0]) if wanted == "primary" else monitors[wanted]
-            checks.append(Check("screen", "Écran capturé", f"{main['width']}×{main['height']}", "ok"))
+            checks.append(Check("screen", tr("Écran capturé"), f"{main['width']}×{main['height']}", "ok"))
         else:
-            checks.append(Check("screen", "Écran capturé",
-                                f"L'écran {wanted} n'existe plus ({len(monitors) - 1} détecté(s))", "danger"))
+            checks.append(Check("screen", tr("Écran capturé"),
+                                tr("L'écran {} n'existe plus ({} détecté(s))", wanted, len(monitors) - 1), "danger"))
     else:
-        checks.append(Check("screen", "Écran capturé", "Aucun écran détecté", "danger"))
+        checks.append(Check("screen", tr("Écran capturé"), tr("Aucun écran détecté"), "danger"))
 
     if not hotkeys_wanted:
-        checks.append(Check("hotkeys", "Raccourcis globaux", "Désactivés dans les réglages", "info"))
+        checks.append(Check("hotkeys", tr("Raccourcis globaux"), tr("Désactivés dans les réglages"), "info"))
     elif hotkeys_registered:
-        checks.append(Check("hotkeys", "Raccourcis globaux", "Actifs (Ctrl + Alt + L, M, ↑, ↓)", "ok"))
+        checks.append(Check("hotkeys", tr("Raccourcis globaux"), tr("Actifs (Ctrl + Alt + L, M, ↑, ↓)"), "ok"))
     else:
-        checks.append(Check("hotkeys", "Raccourcis globaux", "Au moins un raccourci est déjà pris par une autre application",
+        checks.append(Check("hotkeys", tr("Raccourcis globaux"), tr("Au moins un raccourci est déjà pris par une autre application"),
                             "warn"))
 
-    checks.append(Check("data", "Dossier de données", str(paths.data_dir()), "info", "open_data", "Ouvrir"))
+    checks.append(Check("data", tr("Dossier de données"), str(paths.data_dir()), "info", "open_data", tr("Ouvrir")))
     return checks

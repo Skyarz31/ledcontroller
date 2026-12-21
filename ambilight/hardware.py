@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import protocol
+from .i18n import tr
 from .config import MAX_LEDS
 from .layout import strip_from_start
 
@@ -44,8 +45,8 @@ class ControllerInfo:
 
     @property
     def summary(self) -> str:
-        size = f" · écran {self.display_size}\"" if self.display_size else ""
-        return f"{self.lamps} LED · micrologiciel {self.version_text}{size}"
+        size = " · " + tr("écran {}\"", self.display_size) if self.display_size else ""
+        return tr("{} LED · micrologiciel {}", self.lamps, self.version_text) + size
 
 
 def read_controller_info(transport, frame_id: int = 1) -> ControllerInfo | None:

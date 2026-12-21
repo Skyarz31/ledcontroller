@@ -114,7 +114,23 @@ class UiTests(unittest.TestCase):
         palette = theme.pick("light", system_is_dark=True)
         self.assertFalse(palette.dark)
         self.assertTrue(theme.pick("dark", system_is_dark=False).dark)
-        self.assertEqual(theme.pick("system", True), theme.VICE_NIGHT)
+        self.assertEqual(theme.pick("system", True), theme.MIDNIGHT)
+        self.assertEqual(theme.pick("system", False), theme.SNOW)
+        self.assertEqual(theme.pick("vice", True), theme.VICE)
+        self.assertTrue(theme.VICE.blue_rail and not theme.SNOW.blue_rail and not theme.MIDNIGHT.blue_rail)
+
+    def test_old_theme_choices_move_to_vice_city(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from ambilight.appstate import AppState
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "app.json"
+            path.write_text(json.dumps({"schema": 3, "theme": "dark"}), encoding="utf-8")
+            self.assertEqual(AppState.load(path).theme, "vice")
+            path.write_text(json.dumps({"schema": 4, "theme": "dark"}), encoding="utf-8")
+            self.assertEqual(AppState.load(path).theme, "dark")
 
     def test_navigation_shows_each_page(self):
         for key in ("modes", "hardware", "system", "checks", "about"):

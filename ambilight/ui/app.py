@@ -12,7 +12,7 @@ from PySide6.QtGui import QAction, QActionGroup, QFont
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from .. import paths, system, updater
+from .. import i18n, paths, system, updater
 from ..appstate import AppState
 from ..config import Settings
 from ..controller import Controller
@@ -22,6 +22,7 @@ from .appicon import make_icon
 from .services import Services
 from .versions import show_whats_new_if_needed
 from .window import MainWindow
+from ..i18n import tr
 
 log = logging.getLogger("ambilight")
 SERVER_NAME = f"{paths.APP_NAME}-instance{os.environ.get('LEDCONTROLLER_INSTANCE', '')}"
@@ -73,6 +74,11 @@ class Application:
         self.app = app
         self.settings = load_settings(config)
         self.state = AppState.load()
+        language = i18n.init(self.state.language)            # avant de construire le moindre texte
+        cjk = ["Microsoft JhengHei UI", "Microsoft YaHei UI"] if language == "zh-Hant" else \
+            ["Microsoft YaHei UI", "Microsoft JhengHei UI"]
+        QFont.insertSubstitutions(theme.FONT_UI, ["Segoe UI", *cjk, "Malgun Gothic"])   # chinois, coréen
+        logging.getLogger("ambilight").info("langue : %s", language)
         self.controller = Controller(self.settings, self.state.modes, self.state.mode, self.state.brightness,
                                      self.state.off_on_lock, threaded_send=True)
         self.sv = Services(self.settings, self.state, self.controller, config)
@@ -125,16 +131,16 @@ class Application:
         """Nouvelle version : entrée dans le menu de l'icône, infobulle, et une notification (une fois par version)."""
         available = self.sv.updates.available
         text = updater.version_text(available) if available else ""
-        self.update_action.setText(f"Installer la version {text}…")
+        self.update_action.setText(tr("Installer la version {}…", text))
         self.update_action.setVisible(bool(available))
         self.update_separator.setVisible(bool(available))
-        self.tray.setToolTip(f"{paths.APP_TITLE} · version {text} disponible" if available else paths.APP_TITLE)
+        self.tray.setToolTip(paths.APP_TITLE + " · " + tr("version {} disponible", text) if available else paths.APP_TITLE)
         if available and self.state.announced_update != text and self.tray.isVisible():
             self.state.announced_update = text
             self.sv.touch_state()
             self._balloon = "update"
-            self.tray.showMessage(f"{paths.APP_TITLE} {text} est disponible",
-                                  "Clique ici pour voir les nouveautés et mettre à jour.",
+            self.tray.showMessage(tr("{} {} est disponible", paths.APP_TITLE, text),
+                                  tr("Clique ici pour voir les nouveautés et mettre à jour."),
                                   QSystemTrayIcon.MessageIcon.Information, 10000)
 
     def open_versions(self) -> None:
@@ -183,30 +189,30 @@ class Application:
         self.tray = QSystemTrayIcon(self.app.windowIcon(), self.app)
         self.tray.setToolTip(paths.APP_TITLE)
         menu = QMenu()
-        self.update_action = menu.addAction("Installer la nouvelle version…")
+        self.update_action = menu.addAction(tr("Installer la nouvelle version…"))
         self.update_action.triggered.connect(self.open_versions)
         self.update_action.setVisible(False)
         self.update_separator = menu.addSeparator()
         self.update_separator.setVisible(False)
-        open_action = menu.addAction("Ouvrir " + paths.APP_TITLE)
+        open_action = menu.addAction(tr("Ouvrir {}", paths.APP_TITLE))
         open_action.triggered.connect(self.show_window)
         menu.addSeparator()
-        self.power_action = QAction("Lumière allumée", menu, checkable=True)
+        self.power_action = QAction(tr("Lumière allumée"), menu, checkable=True)
         self.power_action.setChecked(self.controller.power)
         self.power_action.triggered.connect(lambda on: self.sv.set_power(on))
         menu.addAction(self.power_action)
-        modes_menu = menu.addMenu("Mode")
+        modes_menu = menu.addMenu(tr("Mode"))
         self.mode_group = QActionGroup(modes_menu)
         self.mode_actions = {}
         for mode_cls in MODES:
-            action = QAction(mode_cls.title, modes_menu, checkable=True)
+            action = QAction(tr(mode_cls.title), modes_menu, checkable=True)
             action.setChecked(mode_cls.id == self.state.mode)
             action.triggered.connect(lambda _=False, m=mode_cls.id: self.sv.select_mode(m))
             self.mode_group.addAction(action)
             modes_menu.addAction(action)
             self.mode_actions[mode_cls.id] = action
         menu.addSeparator()
-        menu.addAction("Quitter").triggered.connect(self.quit)
+        menu.addAction(tr("Quitter")).triggered.connect(self.quit)
         self.tray.setContextMenu(menu)
         self.tray_menu = menu
         self.tray.activated.connect(self.on_tray)
@@ -255,7 +261,7 @@ class Application:
         self.window.hide()
         if not self.tip_shown:
             self.tip_shown = True
-            self.tray.showMessage(paths.APP_TITLE, "Toujours actif dans la zone de notification.",
+            self.tray.showMessage(paths.APP_TITLE, tr("Toujours actif dans la zone de notification."),
                                   QSystemTrayIcon.MessageIcon.NoIcon, 2500)
         return True
 
