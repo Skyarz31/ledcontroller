@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import QTimer, Qt, Signal
-from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout,
+from PySide6.QtWidgets import (QGridLayout, QMessageBox, QHBoxLayout, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout,
                                QWidget)
 
 from .. import i18n, layout, paths, system
@@ -678,7 +678,20 @@ class SystemPage(Page):
             return
         self.sv.state.language = value
         self.sv.touch_state()
-        self.sv.notice.emit(tr("Langue enregistrée : elle s'appliquera au prochain démarrage de l'app."))
+        if i18n.resolve(value, i18n.system_culture()) == i18n.current:     # déjà la langue affichée
+            return
+        self.sv.flush()
+        box = QMessageBox(QMessageBox.Icon.Question, tr("Langue"),
+                          tr("La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?"),
+                          parent=self.window())
+        now = box.addButton(tr("Redémarrer maintenant"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr("Plus tard"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(now)
+        box.exec()
+        if box.clickedButton() is now:
+            self.sv.restart_requested.emit()
+        else:
+            self.sv.notice.emit(tr("Langue enregistrée : elle s'appliquera au prochain démarrage de l'app."))
 
     def _set_theme(self, value: str) -> None:
         self.sv.state.theme = value

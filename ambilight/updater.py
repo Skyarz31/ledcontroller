@@ -247,13 +247,20 @@ def cleanup_old(exe: str | Path) -> None:
             pass
 
 
-def relaunch(exe: str | Path) -> None:
-    """Démarre le nouvel exécutable, qui attend la fin de ce processus avant de prendre l'instance unique."""
+def relaunch(exe: str | Path | None = None, updated: bool = True) -> None:
+    """Démarre le programme (le nouvel exécutable après une mise à jour, sinon celui-ci), qui attend la fin de ce
+    processus avant de prendre l'instance unique."""
+    if exe is not None:
+        command = [str(exe)]
+    elif paths.is_frozen():
+        command = [sys.executable]
+    else:                                              # lancé depuis les sources
+        command = [sys.executable, str(Path(__file__).resolve().parent.parent / "launcher.py")]
+    command += ["--gui", "--wait-pid", str(os.getpid())] + (["--updated"] if updated else [])
     env = dict(os.environ)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"        # sinon le nouvel exécutable réutilise le dossier temporaire de celui-ci
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen([str(exe), "--wait-pid", str(os.getpid()), "--updated"], env=env, close_fds=True,
-                     creationflags=flags)
+    subprocess.Popen(command, env=env, close_fds=True, creationflags=flags)
 
 
 def wait_for_pid(pid: int, timeout: float = 15.0) -> bool:

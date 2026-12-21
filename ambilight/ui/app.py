@@ -98,6 +98,7 @@ class Application:
         self.apply_hotkeys()
 
         self.sv.theme_changed.connect(self.apply_theme)
+        self.sv.restart_requested.connect(self.restart)
         app.styleHints().colorSchemeChanged.connect(lambda *_: self.apply_theme())
         self.sv.power_changed.connect(lambda on: self.power_action.setChecked(on))
         self.sv.mode_changed.connect(self.sync_mode_actions)
@@ -266,6 +267,17 @@ class Application:
         return True
 
     def quit(self) -> None:
+        self.app.quit()
+
+    def restart(self) -> None:
+        """Relance l'app (nouvelle langue) : la nouvelle instance attend que celle-ci soit fermée."""
+        self.sv.flush()
+        try:
+            updater.relaunch(updated=False)
+        except OSError as exc:
+            log.error("redémarrage impossible : %s", exc)
+            self.sv.notice.emit(tr("Redémarrage impossible : {}", exc))
+            return
         self.app.quit()
 
     def on_quit(self) -> None:

@@ -131,8 +131,9 @@ Both are in **System** → **Appearance**.
    - **Vice City** (default): the blue and pink of the GTA VI logo, with a blue side bar.
    - **System**: follows the Windows light/dark mode.
    - **Light** and **Dark**.
-2. **Language** — **System** follows the Windows display language; or pick one of the 12 languages. The choice applies the
-   next time the app starts (right-click the tray icon → **Quit**, then start it again).
+2. **Language** — **System** follows the Windows display language; or pick one of the 12 languages. The app then asks
+   whether to **Restart now** (it closes and opens again by itself, in the new language) or **Later** (the language
+   applies at the next start).
 
 The release notes shown in the **Versions** window are in French or English (English for the other languages).
 

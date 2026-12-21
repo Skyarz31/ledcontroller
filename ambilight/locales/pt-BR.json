@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "A soma de verificação não confere: o arquivo está corrompido ou foi modificado.",
  "La taille du fichier ne correspond pas à celle annoncée.": "O tamanho do arquivo não confere com o anunciado.",
  "Le téléchargement est incomplet.": "O download está incompleto.",
- "Le téléchargement est plus gros que prévu.": "O download é maior do que o previsto."
+ "Le téléchargement est plus gros que prévu.": "O download é maior do que o previsto.",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "O novo idioma aparecerá quando o app reiniciar. Reiniciar agora?",
+ "Redémarrer maintenant": "Reiniciar agora",
+ "Redémarrage impossible : {}": "Não foi possível reiniciar: {}"
 }

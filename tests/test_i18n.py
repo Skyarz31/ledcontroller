@@ -8,12 +8,13 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["LEDCONTROLLER_NO_DEVICE"] = "1"
 
 from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox  # noqa: E402
 
 from ambilight import i18n  # noqa: E402
 from ambilight.appstate import AppState  # noqa: E402
@@ -202,18 +203,79 @@ class Interface(unittest.TestCase):
                 if text and text not in allowed:
                     self.assertIsNone(french.search(text), text)
 
-    def test_the_language_row_saves_and_waits_for_a_restart(self):
-        window = self.build("fr")
-        system = window.pages["system"]
-        combo = system.language
+    def choose(self, code: str, answer: str | None):
+        """Choisit une langue ; `answer` = bouton cliqué dans la question (None : aucune question attendue)."""
+        asked, restarts, notices = [], [], []
+        self.sv.restart_requested.connect(lambda: restarts.append(True))
+        self.sv.notice.connect(notices.append)
+
+        def clicked(box):
+            asked.append(box.text())
+            return next(b for b in box.buttons() if b.text() == answer)
+        combo = self.window.pages["system"].language
+        with mock.patch.object(QMessageBox, "exec", lambda box: 0), \
+                mock.patch.object(QMessageBox, "clickedButton", clicked):
+            combo.setCurrentIndex(combo.findData(code))
+        return asked, restarts, notices
+
+    def test_the_language_row_lists_quai_languages(self):
+        combo = self.build("fr").pages["system"].language
         self.assertEqual(combo.count(), 1 + len(QUAI_LANGUAGES))
         self.assertEqual(combo.currentData(), "auto")
-        combo.setCurrentIndex(combo.findData("ko"))
-        self.assertEqual(self.sv.state.language, "ko")
-        self.sv.flush()
-        self.assertEqual(AppState.load().language, "ko")
-        self.assertEqual(i18n.current, "fr")                     # rien ne change avant le redémarrage
 
+    def test_a_new_language_offers_to_restart_at_once(self):
+        self.build("fr")
+        asked, restarts, notices = self.choose("ko", "Redémarrer maintenant")
+        self.assertEqual(asked, ["La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?"])
+        self.assertEqual(restarts, [True])
+        self.assertEqual(AppState.load().language, "ko")          # enregistrée avant le redémarrage
+        self.assertEqual(i18n.current, "fr")
+
+    def test_later_keeps_the_app_running_and_says_when_it_applies(self):
+        self.build("fr")
+        asked, restarts, notices = self.choose("de", "Plus tard")
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(restarts, [])
+        self.assertIn("Langue enregistrée : elle s'appliquera au prochain démarrage de l'app.", notices)
+        self.assertEqual(AppState.load().language, "de")
+
+    def test_the_language_already_shown_needs_no_restart(self):
+        self.build("fr")
+        asked, restarts, _ = self.choose("fr", None)
+        self.assertEqual((asked, restarts), ([], []))
+        self.assertEqual(self.sv.state.language, "fr")
+
+    def test_the_app_restarts_itself_and_quits(self):
+        from ambilight import updater
+        from ambilight.ui.app import Application
+        fake = mock.Mock()
+        with mock.patch.object(updater, "relaunch") as relaunch:
+            Application.restart(fake)
+        relaunch.assert_called_once_with(updated=False)
+        fake.sv.flush.assert_called_once()
+        fake.app.quit.assert_called_once()
+
+    def test_a_failed_restart_keeps_the_app_open(self):
+        from ambilight import updater
+        from ambilight.ui.app import Application
+        fake = mock.Mock()
+        with mock.patch.object(updater, "relaunch", side_effect=OSError("refusé")):
+            Application.restart(fake)
+        fake.app.quit.assert_not_called()
+        fake.sv.notice.emit.assert_called_once_with("Redémarrage impossible : refusé")
+
+    def test_the_relaunch_waits_for_this_process_and_opens_the_window(self):
+        from ambilight import updater
+        with mock.patch.object(updater.subprocess, "Popen") as popen:
+            updater.relaunch(updated=False)
+            command = popen.call_args[0][0]
+            self.assertIn("--gui", command)
+            self.assertEqual(command[command.index("--wait-pid") + 1], str(os.getpid()))
+            self.assertNotIn("--updated", command)
+            self.assertTrue(command[-3:] == ["--gui", "--wait-pid", str(os.getpid())])
+            updater.relaunch("C:/x/LedController.exe")
+            self.assertEqual(popen.call_args[0][0][0], "C:/x/LedController.exe")
+            self.assertIn("--updated", popen.call_args[0][0])
 
 if __name__ == "__main__":
     unittest.main()

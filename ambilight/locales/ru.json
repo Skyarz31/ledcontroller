@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "Контрольная сумма не совпадает: файл повреждён или изменён.",
  "La taille du fichier ne correspond pas à celle annoncée.": "Размер файла не совпадает с заявленным.",
  "Le téléchargement est incomplet.": "Загрузка не завершена.",
- "Le téléchargement est plus gros que prévu.": "Загрузка больше ожидаемого."
+ "Le téléchargement est plus gros que prévu.": "Загрузка больше ожидаемого.",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "Новый язык появится после перезапуска приложения. Перезапустить сейчас?",
+ "Redémarrer maintenant": "Перезапустить сейчас",
+ "Redémarrage impossible : {}": "Не удалось перезапустить: {}"
 }

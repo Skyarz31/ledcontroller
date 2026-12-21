@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "The checksum does not match: the file is corrupted or was modified.",
  "La taille du fichier ne correspond pas à celle annoncée.": "The file size does not match the one announced.",
  "Le téléchargement est incomplet.": "The download is incomplete.",
- "Le téléchargement est plus gros que prévu.": "The download is bigger than expected."
+ "Le téléchargement est plus gros que prévu.": "The download is bigger than expected.",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "The new language will show when the app restarts. Restart now?",
+ "Redémarrer maintenant": "Restart now",
+ "Redémarrage impossible : {}": "Restart impossible: {}"
 }

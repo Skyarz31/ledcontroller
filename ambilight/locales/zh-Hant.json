@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "總和檢查碼不符：檔案已損毀或遭修改。",
  "La taille du fichier ne correspond pas à celle annoncée.": "檔案大小與公布的不符。",
  "Le téléchargement est incomplet.": "下載不完整。",
- "Le téléchargement est plus gros que prévu.": "下載內容比預期大。"
+ "Le téléchargement est plus gros que prévu.": "下載內容比預期大。",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "新語言將在應用程式重新啟動後顯示。現在重新啟動嗎？",
+ "Redémarrer maintenant": "立即重新啟動",
+ "Redémarrage impossible : {}": "無法重新啟動：{}"
 }

@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "Il checksum non corrisponde: il file è danneggiato o è stato modificato.",
  "La taille du fichier ne correspond pas à celle annoncée.": "La dimensione del file non corrisponde a quella annunciata.",
  "Le téléchargement est incomplet.": "Il download è incompleto.",
- "Le téléchargement est plus gros que prévu.": "Il download è più grande del previsto."
+ "Le téléchargement est plus gros que prévu.": "Il download è più grande del previsto.",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "La nuova lingua apparirà al riavvio dell'app. Riavviare ora?",
+ "Redémarrer maintenant": "Riavvia ora",
+ "Redémarrage impossible : {}": "Riavvio impossibile: {}"
 }

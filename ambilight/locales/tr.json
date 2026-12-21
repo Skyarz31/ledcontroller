@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "Sağlama toplamı eşleşmiyor: dosya bozuk veya değiştirilmiş.",
  "La taille du fichier ne correspond pas à celle annoncée.": "Dosya boyutu duyurulanla eşleşmiyor.",
  "Le téléchargement est incomplet.": "İndirme eksik.",
- "Le téléchargement est plus gros que prévu.": "İndirme beklenenden büyük."
+ "Le téléchargement est plus gros que prévu.": "İndirme beklenenden büyük.",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "Yeni dil, uygulama yeniden başladığında görünecek. Şimdi yeniden başlatılsın mı?",
+ "Redémarrer maintenant": "Şimdi yeniden başlat",
+ "Redémarrage impossible : {}": "Yeniden başlatılamıyor: {}"
 }

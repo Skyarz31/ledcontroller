@@ -421,5 +421,8 @@
  "La somme de contrôle ne correspond pas : le fichier est corrompu ou a été modifié.": "체크섬이 일치하지 않습니다: 파일이 손상되었거나 수정되었습니다.",
  "La taille du fichier ne correspond pas à celle annoncée.": "파일 크기가 안내된 크기와 일치하지 않습니다.",
  "Le téléchargement est incomplet.": "다운로드가 완료되지 않았습니다.",
- "Le téléchargement est plus gros que prévu.": "다운로드가 예상보다 큽니다."
+ "Le téléchargement est plus gros que prévu.": "다운로드가 예상보다 큽니다.",
+ "La nouvelle langue s'affichera au redémarrage de l'app. Redémarrer maintenant ?": "새 언어는 앱을 다시 시작하면 표시됩니다. 지금 다시 시작할까요?",
+ "Redémarrer maintenant": "지금 다시 시작",
+ "Redémarrage impossible : {}": "다시 시작할 수 없음: {}"
 }
