@@ -128,9 +128,18 @@ published on GitHub, with its date, size and notes. One button per card: *Mettre
 `%LocalAppData%` and are kept. After an update, a **Nouveautés** (what's new) window appears once; the notes are inside the
 `.exe`, so no network is needed. A first install stays silent.
 
+**How you know a new version is out.** The app checks GitHub at start and then every few hours while it runs (it often
+stays in the tray for days). When a newer version is published:
+
+1. A Windows **notification** says so, once per version. Click it to open the Versions window.
+2. The tray icon menu gets an **Installer la version X…** entry, and its tooltip names the version.
+3. In the window, a **banner** at the top of every page shows the new version, with *Voir et installer* (see the notes,
+   then install) and *Plus tard* (hide it until the next version or the next start).
+4. The badge at the bottom left reads **↑ X disponible**.
+
 - **Nothing is installed without your click.** No automatic update, never administrator rights (if the app folder is not
   writable the app says so and asks you to move it), nothing is written to the registry.
-- **No telemetry.** The only traffic is the release list (`api.github.com`, anonymous, at most **once every 12 hours**,
+- **No telemetry.** The only traffic is the release list (`api.github.com`, anonymous, at most **once every 4 hours**,
   can be turned off in *Système*) and the download. The `User-Agent` is `LedController/<version>`; nothing identifies the
   PC or the person.
 - **Checks before replacing anything:** stable releases of this project's repository only; every URL must be `https` on a

@@ -54,7 +54,11 @@ def human_size(size: int) -> str:
 
 # ---------------------------------------------------------------------------- vérification en arrière-plan
 class UpdateWatcher(QObject):
-    """Sait si une version plus récente existe. Au plus une interrogation de GitHub toutes les 12 h, jamais d'installation seule."""
+    """Sait si une version plus récente existe. Au plus une interrogation de GitHub toutes les 4 h, jamais d'installation seule.
+
+    `check_in_background` est appelé au démarrage puis régulièrement : l'app reste ouverte des jours dans la zone de
+    notification, une version publiée entre-temps doit quand même être vue.
+    """
     changed = Signal()
     _fetched = Signal(object)
 

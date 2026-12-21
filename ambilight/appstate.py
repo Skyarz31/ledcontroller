@@ -32,6 +32,7 @@ class AppState:
     check_updates: bool = True        # chercher les nouvelles versions (au plus toutes les 12 h)
     last_update_check: float = 0.0    # secondes depuis 1970 (UTC)
     known_latest: str = ""            # dernière version stable connue à la dernière vérification
+    announced_update: str = ""        # dernière version annoncée par une notification (une seule fois par version)
     last_run_version: str = ""        # dernière version lancée : sert à n'afficher les nouveautés qu'une fois
     last_calibration: float = 0.0     # secondes depuis 1970 de la dernière calibration terminée (0 = jamais)
     schema: int = SCHEMA
@@ -60,7 +61,7 @@ class AppState:
             self.last_calibration = max(0.0, float(self.last_calibration))
         except (TypeError, ValueError):
             self.last_calibration = 0.0
-        for name in ("known_latest", "last_run_version"):
+        for name in ("known_latest", "last_run_version", "announced_update"):
             value = getattr(self, name)
             setattr(self, name, value if isinstance(value, str) and len(value) <= 20 else "")
         saved = self.modes if isinstance(self.modes, dict) else {}

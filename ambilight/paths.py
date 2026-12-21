@@ -7,7 +7,7 @@ from pathlib import Path
 
 APP_NAME = "LedController"
 APP_TITLE = "LED Controller"
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 
 
 def data_dir() -> Path:

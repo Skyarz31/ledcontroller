@@ -102,6 +102,8 @@ QLabel[role="section"] {{ font-size: 16px; font-weight: 600; }}
 QLabel[role="rowTitle"] {{ font-size: 13.5px; font-weight: 500; }}
 QLabel[role="small"] {{ font-size: 12px; color: {p.muted}; }}
 QFrame[card="true"] {{ background: {p.raised}; border: 1px solid {p.line}; border-radius: 14px; }}
+QFrame[banner="true"] {{ background: {rgba(p.accent, 0.12)}; border: 1px solid {rgba(p.accent, 0.40)}; border-radius: 12px; }}
+QFrame[banner="true"] QLabel {{ background: transparent; border: none; }}
 QFrame[divider="true"] {{ background: {p.line}; border: none; max-height: 1px; min-height: 1px; }}
 QFrame[segment="true"] {{ background: {p.panel}; border: 1px solid {p.line}; border-radius: 11px; }}
 

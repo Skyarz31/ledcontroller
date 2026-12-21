@@ -107,13 +107,45 @@ class Application:
         self.alert_timer = QTimer(self.app, interval=2000)
         self.alert_timer.timeout.connect(self.check_alerts)
         self.alert_timer.start()
+        self.update_timer = QTimer(self.app, interval=updater.RECHECK_TIMER * 1000)
+        self.update_timer.timeout.connect(lambda: self.sv.updates.check_in_background())
+        self.update_timer.start()
+        self.sv.updates.changed.connect(self.on_update_available)
+        self.on_update_available()
 
     def check_alerts(self) -> None:
         """Un mode a quelque chose à signaler (ex. vidéo protégée) : une notification, une seule fois par session."""
         alert = self.controller.mode_alert
         if alert and alert not in self.alerts_shown and self.tray.isVisible():
             self.alerts_shown.add(alert)
+            self._balloon = "alert"
             self.tray.showMessage(paths.APP_TITLE, alert, QSystemTrayIcon.MessageIcon.Information, 6000)
+
+    def on_update_available(self) -> None:
+        """Nouvelle version : entrée dans le menu de l'icône, infobulle, et une notification (une fois par version)."""
+        available = self.sv.updates.available
+        text = updater.version_text(available) if available else ""
+        self.update_action.setText(f"Installer la version {text}…")
+        self.update_action.setVisible(bool(available))
+        self.update_separator.setVisible(bool(available))
+        self.tray.setToolTip(f"{paths.APP_TITLE} · version {text} disponible" if available else paths.APP_TITLE)
+        if available and self.state.announced_update != text and self.tray.isVisible():
+            self.state.announced_update = text
+            self.sv.touch_state()
+            self._balloon = "update"
+            self.tray.showMessage(f"{paths.APP_TITLE} {text} est disponible",
+                                  "Clique ici pour voir les nouveautés et mettre à jour.",
+                                  QSystemTrayIcon.MessageIcon.Information, 10000)
+
+    def open_versions(self) -> None:
+        self.show_window()
+        self.window.open_versions()
+
+    def on_balloon_clicked(self) -> None:
+        if self._balloon == "update":
+            self.open_versions()
+        else:
+            self.show_window()
 
     # -- versions ---------------------------------------------------------------
     def startup_tasks(self) -> None:
@@ -151,6 +183,11 @@ class Application:
         self.tray = QSystemTrayIcon(self.app.windowIcon(), self.app)
         self.tray.setToolTip(paths.APP_TITLE)
         menu = QMenu()
+        self.update_action = menu.addAction("Installer la nouvelle version…")
+        self.update_action.triggered.connect(self.open_versions)
+        self.update_action.setVisible(False)
+        self.update_separator = menu.addSeparator()
+        self.update_separator.setVisible(False)
         open_action = menu.addAction("Ouvrir " + paths.APP_TITLE)
         open_action.triggered.connect(self.show_window)
         menu.addSeparator()
@@ -173,6 +210,8 @@ class Application:
         self.tray.setContextMenu(menu)
         self.tray_menu = menu
         self.tray.activated.connect(self.on_tray)
+        self._balloon = ""
+        self.tray.messageClicked.connect(self.on_balloon_clicked)
         self.tray.show()
 
     def on_tray(self, reason) -> None:

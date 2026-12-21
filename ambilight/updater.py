@@ -29,7 +29,8 @@ from . import paths
 
 REPO = "Skyarz31/ledcontroller"
 ASSET_NAME = f"{paths.APP_NAME}.exe"
-CHECK_EVERY = 12 * 3600                 # secondes : au plus une interrogation de GitHub toutes les 12 h
+CHECK_EVERY = 4 * 3600                  # secondes : au plus une interrogation de GitHub toutes les 4 h
+RECHECK_TIMER = 30 * 60                 # l'app vérifie toutes les 30 min si une interrogation est due (elle tourne des jours)
 MAX_API = 4 * 1024 * 1024
 MAX_NOTES = 256 * 1024
 MAX_SUMS = 64 * 1024

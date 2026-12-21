@@ -6,8 +6,8 @@ from ctypes import wintypes
 
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QFont, QPainter
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QStackedWidget,
+                               QVBoxLayout, QWidget)
 
 from .. import paths, updater
 from . import theme
@@ -104,8 +104,6 @@ class MainWindow(QWidget):
         badge_row.setContentsMargins(16, 2, 14, 0)
         badge_row.addWidget(self.version_badge, 0, Qt.AlignmentFlag.AlignLeft)
         rl.addLayout(badge_row)
-        services.updates.changed.connect(self.update_version_badge)
-        self.update_version_badge()
         root.addWidget(rail)
 
         # -- contenu -----------------------------------------------------------
@@ -123,6 +121,12 @@ class MainWindow(QWidget):
         for b in (self.min_btn, self.max_btn, close_btn):
             bar.addWidget(b)
         right.addLayout(bar)
+        self.update_banner = self._build_update_banner()
+        banner_row = QHBoxLayout()
+        banner_row.setContentsMargins(36, 0, 36, 10)
+        banner_row.addWidget(self.update_banner)
+        right.addLayout(banner_row)
+        self._banner_dismissed = None                   # version dont le bandeau a été fermé (« Plus tard »)
         self.stack = QStackedWidget()
         right.addWidget(self.stack, 1)
         root.addLayout(right, 1)
@@ -137,6 +141,8 @@ class MainWindow(QWidget):
         for page in self.pages.values():
             self.stack.addWidget(page)
         self.show_page("modes")
+        services.updates.changed.connect(self.update_version_badge)
+        self.update_version_badge()
 
         self.toast = QLabel(self)                       # message court en bas de la fenêtre (a un parent : pas de fenêtre à part)
         self.toast.setProperty("toast", True)
@@ -177,15 +183,58 @@ class MainWindow(QWidget):
         btn.clicked.connect(slot)
         return btn
 
+    def _build_update_banner(self) -> QFrame:
+        """Bandeau en haut de chaque page quand une version plus récente est publiée."""
+        banner = QFrame()
+        banner.setProperty("banner", True)
+        row = QHBoxLayout(banner)
+        row.setContentsMargins(18, 12, 12, 12)
+        row.setSpacing(12)
+        glyph = QLabel("\ue895")                       # Segoe Fluent : flèche de mise à jour
+        glyph.setFont(icon_font(20))
+        row.addWidget(glyph)
+        texts = QVBoxLayout()
+        texts.setSpacing(1)
+        self.banner_title = label("", "rowTitle")
+        self.banner_text = label("", "small")
+        texts.addWidget(self.banner_title)
+        texts.addWidget(self.banner_text)
+        row.addLayout(texts, 1)
+        later = button("Plus tard", "secondary", self._dismiss_banner)
+        self.banner_install = button("Voir et installer", "primary", self.open_versions)
+        row.addWidget(later)
+        row.addWidget(self.banner_install)
+        banner.hide()
+        return banner
+
+    def _dismiss_banner(self) -> None:
+        self._banner_dismissed = self.sv.updates.available
+        self.update_banner.hide()
+
     def update_version_badge(self) -> None:
         available = self.sv.updates.available
         self.version_badge.setText(f"↑ {updater.version_text(available)} disponible" if available
                                    else f"v{paths.VERSION}")
         self.version_badge.setProperty("update", bool(available))
         repolish(self.version_badge)
+        if available and available != self._banner_dismissed:
+            self.banner_title.setText(f"La version {updater.version_text(available)} est disponible")
+            self.banner_text.setText(f"Tu as la {paths.VERSION}. Les nouveautés s'affichent avant d'installer ; "
+                                     "tes réglages sont gardés.")
+            self.update_banner.show()
+        else:
+            self.update_banner.hide()
 
     def open_versions(self) -> None:
-        VersionsDialog(self, self.sv).exec()
+        if getattr(self, "_versions", None) is not None:      # déjà ouverte (ex. clic sur la notification) : devant
+            self._versions.raise_()
+            self._versions.activateWindow()
+            return
+        self._versions = VersionsDialog(self, self.sv)
+        try:
+            self._versions.exec()
+        finally:
+            self._versions = None
 
     def open_calibration(self) -> None:
         """Lance l'assistant de calibration en plein écran sur l'écran capturé (une seule fois à la fois)."""

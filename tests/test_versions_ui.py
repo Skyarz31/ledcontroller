@@ -90,6 +90,65 @@ class Base(unittest.TestCase):
         os.environ.pop("LEDCONTROLLER_HOME", None)
 
 
+class FakeTray:
+    def __init__(self):
+        self.messages, self.tip = [], ""
+
+    def isVisible(self):
+        return True
+
+    def setToolTip(self, text):
+        self.tip = text
+
+    def showMessage(self, title, text, *args):
+        self.messages.append((title, text))
+
+
+class TrayAnnouncement(Base):
+    """Icône de notification : la plupart du temps la fenêtre est fermée, c'est là qu'il faut le dire."""
+
+    def fake_app(self):
+        from types import SimpleNamespace
+
+        from PySide6.QtGui import QAction
+
+        from ambilight.ui.app import Application
+        fake = SimpleNamespace(sv=self.sv, state=self.state, tray=FakeTray(), _balloon="",
+                               update_action=QAction("x"), update_separator=QAction("y"))
+        self.sv.updates.changed.connect(lambda: Application.on_update_available(fake))
+        Application.on_update_available(fake)                    # comme au démarrage de l'app
+        return fake
+
+    def test_a_new_version_is_announced_once_with_a_menu_entry(self):
+        fake = self.fake_app()
+        self.assertFalse(fake.update_action.isVisible())
+        self.sv.updates._set((9, 0, 0))
+        self.assertEqual(len(fake.tray.messages), 1)
+        self.assertIn("9.0.0", fake.tray.messages[0][0])
+        self.assertEqual(fake._balloon, "update")
+        self.assertTrue(fake.update_action.isVisible())
+        self.assertIn("9.0.0", fake.update_action.text())
+        self.assertIn("9.0.0", fake.tray.tip)
+        self.assertEqual(self.state.announced_update, "9.0.0")
+        self.sv.updates._set(None)
+        self.sv.updates._set((9, 0, 0))                          # revue plus tard (ou au prochain démarrage) : pas de doublon
+        self.assertEqual(len(fake.tray.messages), 1)
+        self.sv.updates._set((9, 1, 0))
+        self.assertEqual(len(fake.tray.messages), 2)
+
+    def test_the_entry_disappears_once_up_to_date(self):
+        fake = self.fake_app()
+        self.sv.updates._set((9, 0, 0))
+        self.sv.updates._set(None)
+        self.assertFalse(fake.update_action.isVisible())
+        self.assertNotIn("disponible", fake.tray.tip)
+
+    def test_the_announcement_survives_a_restart(self):
+        self.state.announced_update = "9.0.0"
+        self.state.save(Path(self._home.name) / "app.json")
+        self.assertEqual(AppState.load(Path(self._home.name) / "app.json").announced_update, "9.0.0")
+
+
 class Notes(unittest.TestCase):
     def test_markdown_lite_is_rendered_and_html_is_escaped(self):
         out = versions.notes_to_html("### Titre\n- un **gras**\n- <script>x</script>\n\nTexte & plus")
@@ -116,6 +175,37 @@ class Badge(Base):
         with mock.patch.object(versions.VersionsDialog, "exec", autospec=True) as opened:
             self.window.version_badge.click()
         self.assertTrue(opened.called)
+
+    def test_a_banner_announces_the_update_on_every_page(self):
+        self.assertTrue(self.window.update_banner.isHidden())
+        self.sv.updates._set((9, 0, 0))
+        self.assertFalse(self.window.update_banner.isHidden())
+        self.assertIn("9.0.0", self.window.banner_title.text())
+        self.assertIn(CURRENT, self.window.banner_text.text())
+        self.window.show_page("hardware")                        # au-dessus des pages : visible partout
+        self.assertFalse(self.window.update_banner.isHidden())
+        self.sv.updates._set(None)
+        self.assertTrue(self.window.update_banner.isHidden())
+
+    def test_later_hides_the_banner_until_a_newer_version(self):
+        self.sv.updates._set((9, 0, 0))
+        self.window._dismiss_banner()
+        self.assertTrue(self.window.update_banner.isHidden())
+        self.sv.updates.changed.emit()                           # une autre vérification : même version, rien
+        self.assertTrue(self.window.update_banner.isHidden())
+        self.sv.updates._set((9, 1, 0))
+        self.assertFalse(self.window.update_banner.isHidden())
+
+    def test_the_banner_button_opens_the_versions_window(self):
+        self.sv.updates._set((9, 0, 0))
+        with mock.patch.object(versions.VersionsDialog, "exec", autospec=True) as opened:
+            self.window.banner_install.click()
+        self.assertTrue(opened.called)
+        self.assertIsNone(self.window._versions)                  # refermée : on pourra la rouvrir
+
+    def test_the_app_keeps_checking_while_it_runs(self):
+        self.assertLess(updater.RECHECK_TIMER, updater.CHECK_EVERY)
+        self.assertLessEqual(updater.CHECK_EVERY, 6 * 3600)
 
     def test_system_page_has_the_updates_switch(self):
         page = self.window.pages["system"]
