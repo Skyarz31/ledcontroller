@@ -97,7 +97,7 @@ The calibration runs the real Ambilight, so the mode and power are put back as t
 
 | Mode | What it does |
 |---|---|
-| Ambilight | Extends the screen edges onto the strip. Styles Cinema / Balanced / Game, saturation, edge precision, strong colours, black bars ignored, reaction to scene changes |
+| Ambilight | Extends the screen edges onto the strip. Styles Cinema / Balanced / Game, saturation, edge precision, strong colours, black bars ignored, reaction to scene changes, dark scenes, warm glow on protected videos (Netflix…) |
 | Musique (music) | Reacts to the sound played by the PC (spectrum or pulse) |
 | Couleur (colour) | One solid colour, including a warm night-light white |
 | Arc-en-ciel (rainbow) | Scrolling hues |
@@ -159,6 +159,7 @@ app explains. The repository is set by `REPO` in `ambilight/updater.py`.
 | LEDs flicker or move when almost nothing changes on screen | Ambilight expert settings: raise *Stabilité* and *Noir en dessous de*. |
 | LEDs too bright in dark scenes (night scenes, horror films) | *Modes* → Ambilight → raise *Scènes sombres* (default 0.6). Lower it if dark scenes go completely off. |
 | Films have dark or dim LEDs at the top and bottom | Make sure *Ignorer les bandes noires* is on (it is by default). |
+| Netflix, Disney+, Prime Video… : LEDs off or in a warm glow | These services protect their videos against copying (DRM): Windows hands every screen capture a black picture instead of the video, so no Ambilight program can see it. The app recognises this and switches to a warm glow (or off: *Vidéo protégée* setting). In a browser, turning off hardware acceleration often makes the picture capturable again, because the service then plays it in software, sometimes at a lower resolution: Chrome/Edge → *Settings* → *System* → *Use graphics acceleration* off, Firefox → *Settings* → *Performance*. The Netflix and Disney+ Windows apps always stay black. |
 | Update says "GitHub répond 404" | The repository is private or does not exist. It must be public. |
 | Update says it cannot write to its folder | Move `LedController.exe` to a folder you own (not `Program Files`). |
 

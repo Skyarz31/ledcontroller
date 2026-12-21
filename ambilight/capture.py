@@ -8,6 +8,7 @@ import numpy as np
 
 from . import layout
 from .config import Settings
+from .protected import lit_share
 
 # grab((gauche, haut, largeur, hauteur)) -> tableau BGRA uint8 (hauteur, largeur, 4)
 # Les coordonnées sont relatives à l'écran choisi.
@@ -192,6 +193,8 @@ class ScreenSampler:
         self._sct = None
         self.options = SampleOptions()
         self._bars = BarDetector()
+        self.lit = 1.0                          # part des pixels non noirs de la dernière image (0-1)
+        self.monitor_rect: tuple[int, int, int, int] | None = None   # écran capturé, en coordonnées du bureau
         if (grab is None) != (screen_size is None):
             raise ValueError("grab et screen_size vont ensemble")
 
@@ -206,6 +209,7 @@ class ScreenSampler:
                 self._sct.close()
                 raise
             self._size = (mon["width"], mon["height"])
+            self.monitor_rect = (mon["left"], mon["top"], mon["width"], mon["height"])
             self._grab = self._mss_grab(mon)
         return self
 
@@ -249,6 +253,7 @@ class ScreenSampler:
         # Une seule capture de tout l'écran : chaque appel à mss coûte ~5 ms fixes,
         # quatre captures de bandes seraient plus lentes. Les bandes sont des vues.
         frame = self._grab((0, 0, width, height))
+        self.lit = lit_share(frame)
         ox = oy = 0
         if self.options.black_bars:
             self._bars.update(frame)

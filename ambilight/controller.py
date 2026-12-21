@@ -165,6 +165,7 @@ class Controller:
         self.status = Status()
         self.last_frame: np.ndarray | None = None   # ce qui est envoyé aux LED (RGB logique), pour l'aperçu
         self.mode_status = ""
+        self.mode_alert = ""                          # message à notifier une fois (ex. vidéo protégée)
         self.info: ControllerInfo | None = None       # ce que le contrôleur dit de lui (nombre de LED...)
         self.on_info = on_info
 
@@ -338,6 +339,7 @@ class Controller:
             self._mode_retry_at = now + RETRY_MODE_EVERY
             return
         self.mode_status = mode.status
+        self.mode_alert = mode.alert
         out = np.clip(np.rint(frame * (self._level * self.brightness)), 0, 255).astype(np.uint8)
         self.last_frame = out
         if connected:

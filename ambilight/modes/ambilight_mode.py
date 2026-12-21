@@ -5,9 +5,13 @@ from dataclasses import replace
 
 import numpy as np
 
+from .. import system
 from ..capture import SampleOptions, ScreenSampler
 from ..colors import Smoother, correct
+from ..protected import BLACK_SHARE, ProtectedDetector
 from .base import Mode, Param
+
+GLOW = (150, 85, 40)        # lueur d'ambiance chaude (avant corrections) quand la vidéo est protégée
 
 
 class AmbilightMode(Mode):
@@ -37,6 +41,10 @@ class AmbilightMode(Mode):
         Param("dark", "Scènes sombres", "slider", 0.6, "Haut : une scène sombre reste sombre sur les LED, comme à "
               "l'écran. Bas : les LED gardent une lueur même quand l'image est sombre (les tons clairs et les couleurs "
               "vives ne changent pas)", min=0.0, max=1.0),
+        Param("protected", "Vidéo protégée (Netflix, Disney+…)", "choice", "glow",
+              desc="Ces services empêchent toute capture de leurs vidéos : l'app ne voit que du noir. "
+                   "Ce que font alors les LED",
+              options=(("glow", "Lueur d'ambiance"), ("off", "Éteintes"))),
         Param("bars", "Ignorer les bandes noires", "toggle", True, "Films en 21:9 ou 4:3 : les LED suivent l'image "
               "et pas les bandes noires"),
         Param("wb_r", "Balance — rouge", "slider", 1.0, "Chaque canal est un gain : 1 = rien de modifié", min=0.0, max=1.0),
@@ -59,6 +67,9 @@ class AmbilightMode(Mode):
         self._smoother = Smoother()
         self._sampler = ScreenSampler(self.ctx.settings, self.ctx.grab, self.ctx.screen_size)
         self._sampler.__enter__()
+        foreground = self.ctx.foreground if self.ctx.grab is not None else system.foreground_window
+        self._protected = ProtectedDetector(foreground, self._sampler.monitor_rect)
+        self._clock = 0.0
 
     def close(self) -> None:
         sampler, self._sampler = getattr(self, "_sampler", None), None
@@ -74,9 +85,19 @@ class AmbilightMode(Mode):
         self._sampler.options = SampleOptions(linear=p["linear"], vivid=p["vivid"], edge_focus=p["edge"],
                                               black_bars=p["bars"])
         raw = self._sampler.sample()
+        self._clock += max(dt, 0.0)
+        service = self._protected.update(self._sampler.lit < BLACK_SHARE, self._clock)
         horizontal, vertical = self._sampler.bars_percent
         self.status = (f"Bandes noires ignorées : {horizontal} % en haut et en bas" if horizontal >= 3 else
                        f"Bandes noires ignorées : {vertical} % sur les côtés" if vertical >= 3 else "")
+        self.alert = ""
+        if service:
+            glow = p["protected"] == "glow"
+            self.status = (f"{service} protège ses vidéos contre la copie : l'app ne voit que du noir. "
+                           + ("Lueur d'ambiance à la place." if glow else "LED éteintes (réglage « Vidéo protégée »)."))
+            self.alert = (f"{service} bloque la capture de ses vidéos (protection anti-copie). "
+                          + ("Les LED passent en lueur d'ambiance." if glow else "Les LED restent éteintes."))
+            raw = np.tile(np.asarray(GLOW if glow else (0, 0, 0), np.float32), (len(raw), 1))
         smoothed = self._smoother.update(raw, colors.smoothing, dt, p["reactivity"])
         black = smoothed.max(axis=1) <= p["black_below"] if p["black_below"] > 0 else None
         return self._stabilize(correct(smoothed, colors, p["dark"]), smoothed, p["steady"], black)

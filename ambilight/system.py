@@ -27,6 +27,10 @@ if IS_WINDOWS:
     _user32.CloseDesktop.argtypes = [wintypes.HANDLE]
     _user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
     _user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+    _user32.GetForegroundWindow.restype = wintypes.HWND
+    _user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    _user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    _user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 
 
 # ---------------------------------------------------------------------------
@@ -82,6 +86,22 @@ def is_session_locked() -> bool:
 # DX Light
 # ---------------------------------------------------------------------------
 DX_LIGHT_RE = re.compile(r"dx[\s_-]*light|robobloq", re.IGNORECASE)
+
+
+def foreground_window() -> tuple[str, tuple[int, int, int, int]] | None:
+    """Titre et rectangle (gauche, haut, droite, bas) de la fenêtre au premier plan, ou None."""
+    if not IS_WINDOWS:
+        return None
+    hwnd = _user32.GetForegroundWindow()
+    if not hwnd:
+        return None
+    length = _user32.GetWindowTextLengthW(hwnd)
+    buffer = ctypes.create_unicode_buffer(length + 1)
+    _user32.GetWindowTextW(hwnd, buffer, length + 1)
+    rect = wintypes.RECT()
+    if not _user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return None
+    return buffer.value, (rect.left, rect.top, rect.right, rect.bottom)
 
 
 def running_processes() -> list[tuple[int, str]]:

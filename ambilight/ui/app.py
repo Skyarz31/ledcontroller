@@ -103,6 +103,17 @@ class Application:
         if not background:
             self.show_window()
         QTimer.singleShot(1500, self.startup_tasks)
+        self.alerts_shown: set[str] = set()
+        self.alert_timer = QTimer(self.app, interval=2000)
+        self.alert_timer.timeout.connect(self.check_alerts)
+        self.alert_timer.start()
+
+    def check_alerts(self) -> None:
+        """Un mode a quelque chose à signaler (ex. vidéo protégée) : une notification, une seule fois par session."""
+        alert = self.controller.mode_alert
+        if alert and alert not in self.alerts_shown and self.tray.isVisible():
+            self.alerts_shown.add(alert)
+            self.tray.showMessage(paths.APP_TITLE, alert, QSystemTrayIcon.MessageIcon.Information, 6000)
 
     # -- versions ---------------------------------------------------------------
     def startup_tasks(self) -> None:

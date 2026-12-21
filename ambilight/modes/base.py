@@ -66,6 +66,7 @@ class ModeContext:
     params: dict                       # réglages vivants de ce mode (modifiés par l'interface)
     grab: Any = None                   # faux écran, pour les tests
     screen_size: tuple | None = None
+    foreground: Any = None             # fausse fenêtre au premier plan, pour les tests (avec `grab`)
 
     @property
     def n(self) -> int:
@@ -84,6 +85,7 @@ class Mode:
     def __init__(self, ctx: ModeContext) -> None:
         self.ctx = ctx
         self.status = ""               # message affiché dans l'interface (ex. « audio indisponible »)
+        self.alert = ""                # à signaler une fois par une notification (vide : rien)
 
     @property
     def p(self) -> dict:
