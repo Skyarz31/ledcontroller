@@ -85,7 +85,7 @@ def dx_light_profile(path: Path | None = None) -> dict | None:
                 "lamps": int(device.get("lampsAmount") or 0),
                 "edges": int(device.get("edgeNumber") or 3),
                 "method": int(device.get("installationMethod") or 0),
-                "wire_map": str(device.get("wireMap") or "RGB").upper(),
+                "wire_map": str(device.get("wireMap") or "").upper(),
                 "display_size": int(device.get("displaySize") or 0),
             }
     return None
@@ -121,7 +121,11 @@ def split_leds(lamps: int, edges: int = 3, display_size: int = 0, product: str =
 
 def suggest_settings(info: ControllerInfo | None, profile: dict | None = None,
                      aspect: float = DEFAULT_ASPECT) -> dict | None:
-    """Réglages de bande (nombre de LED, côtés, sens, ordre des couleurs) déduits du contrôleur et de DX Light."""
+    """Réglages de bande (nombre de LED, côtés, sens, ordre des couleurs) déduits du contrôleur et de DX Light.
+
+    Le contrôleur ne connaît pas l'ordre des couleurs : sans indication valide de DX Light, `color_order` est
+    absent du résultat, pour ne pas écraser celui que l'utilisateur a choisi.
+    """
     lamps = info.lamps if info else (profile or {}).get("lamps", 0)
     if not lamps:
         return None
@@ -135,10 +139,12 @@ def suggest_settings(info: ControllerInfo | None, profile: dict | None = None,
         order, reverse = strip_from_start("bottom-right", clockwise=False)
     else:
         order, reverse = strip_from_start("bottom-left", clockwise=True)
-    wire = profile.get("wire_map", "RGB")
-    return {
+    suggestion = {
         "leds_top": sides["top"], "leds_right": sides["right"],
         "leds_bottom": sides["bottom"], "leds_left": sides["left"],
         "side_order": order, "reverse_strip": reverse,
-        "color_order": wire if sorted(wire) == ["B", "G", "R"] else "RGB",
     }
+    wire = profile.get("wire_map", "")
+    if sorted(wire) == ["B", "G", "R"]:
+        suggestion["color_order"] = wire
+    return suggestion

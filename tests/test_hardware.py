@@ -139,6 +139,16 @@ class Layout(unittest.TestCase):
         from ambilight import layout
         self.assertEqual(layout.describe_start(Settings(**got).validate()), ("bottom-left", True))
 
+    def test_color_order_is_left_alone_when_dx_light_does_not_give_one(self):
+        """« Détecter et appliquer » ne doit pas écraser l'ordre choisi par l'utilisateur."""
+        info = hardware.ControllerInfo("000603", 27, 63, "", (1, 0, 6))
+        for profile in (None, {}, {"wire_map": ""}, {"wire_map": "RGX"}):
+            self.assertNotIn("color_order", hardware.suggest_settings(info, profile))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "config.json"
+            path.write_text(json.dumps({"devices": [{"id": "000603", "type": "hid", "lampsAmount": 63}]}), encoding="utf-8")
+            self.assertNotIn("color_order", hardware.suggest_settings(info, hardware.dx_light_profile(path)))
+
     def test_nothing_known_gives_no_suggestion(self):
         self.assertIsNone(hardware.suggest_settings(None, None))
 
