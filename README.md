@@ -249,6 +249,8 @@ moves the settings folder (useful for tests).
    gh release upload v1.1.0 --repo Skyarz31/ledcontroller dist/release/LedController.exe dist/release/SHA256SUMS.txt dist/release/release-notes.json --clobber
    gh release edit v1.1.0 --repo Skyarz31/ledcontroller --draft=false --latest
    ```
+   Without a Windows PC: pushing a new `VERSION` to `main` runs `.github/workflows/release.yml`, which tests, builds and
+   creates the same release as a draft; only the last command (publishing) is left to run.
 4. Test with the **published** executable (not the one in `dist/`): start an older version, see the badge, update from
    the Versions window, see *Nouveautés* once, then roll back.
 

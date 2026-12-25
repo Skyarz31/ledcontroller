@@ -1,0 +1,74 @@
+# Construit une version sous Windows quand VERSION change (ambilight/paths.py).
+# Toute branche : tests, construction, essai de démarrage. Sur main : crée en plus la version GitHub en BROUILLON.
+# Rien n'est publié automatiquement (voir README, « Publishing a release »).
+name: Release
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["ambilight/paths.py", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "requirements*.txt"}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m unittest discover -s tests -t .
+        env: {QT_QPA_PLATFORM: offscreen, PYTHONUTF8: "1"}
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: {PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "requirements*.txt"}
+      - run: pip install -r requirements-dev.txt
+      - run: python tools/build.py
+      - run: python tools/release.py
+      - name: L'exécutable démarre et reste ouvert
+        shell: pwsh
+        env: {LEDCONTROLLER_NO_DEVICE: "1"}
+        run: |
+          $env:LEDCONTROLLER_HOME = "$env:RUNNER_TEMP\home"
+          $p = Start-Process dist/release/LedController.exe -ArgumentList "--gui","--background" -PassThru
+          Start-Sleep 20
+          Get-ChildItem $env:LEDCONTROLLER_HOME -ErrorAction SilentlyContinue
+          Get-Content "$env:LEDCONTROLLER_HOME\log.txt" -ErrorAction SilentlyContinue
+          if ($p.HasExited) { throw "arrêt au démarrage, code $($p.ExitCode)" }
+          taskkill /F /T /PID $p.Id
+      - uses: actions/upload-artifact@v4
+        with: {name: release, path: dist/release/, if-no-files-found: error}
+
+  draft:
+    if: github.ref == 'refs/heads/main'
+    needs: [tests, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: release, path: dist}
+      - run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' ambilight/paths.py)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag existe déjà : rien à faire"; exit 0
+          fi
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "LED Controller $version" \
+            --notes-file "release-notes/$version/en.md" \
+            dist/LedController.exe dist/SHA256SUMS.txt dist/release-notes.json
