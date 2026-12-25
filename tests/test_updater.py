@@ -327,11 +327,13 @@ class Swap(unittest.TestCase):
 
 class Windows(unittest.TestCase):
     def test_reads_the_product_version_of_a_real_executable(self):
-        found = updater.read_product_version(os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "notepad.exe"))
+        system = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        found = updater.read_product_version(os.path.join(system, "notepad.exe"))
         self.assertIsNotNone(found)
         self.assertGreater(found[0], 0)
-        relative = os.path.relpath(os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "notepad.exe"))
-        self.assertEqual(updater.read_product_version(relative), found)  # un chemin relatif donne le même résultat
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(system)                    # le projet peut être sur un autre disque que Windows : pas de os.path.relpath
+        self.assertEqual(updater.read_product_version("notepad.exe"), found)  # un chemin relatif donne le même résultat
         self.assertIsNone(updater.read_product_version(__file__))        # pas un exécutable : pas de version
 
     def test_waiting_for_a_missing_process_returns_at_once(self):
